@@ -25,94 +25,78 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
+  <header class="pt-8 pb-5 px-4 text-center">
+    <p class="text-[11px] font-semibold tracking-widest text-[#C45A3B] mb-1">삼시다끼 · @if_eto2017</p>
+    <h1 class="brand-title text-3xl sm:text-4xl text-[#2C241E]">알뜰편집샵</h1>
+    <p class="text-xs sm:text-sm text-[#7D6E63] mt-1.5">알림 없이 편할 때 쓱 둘러보는 살림·특가 선반</p>
 
-  <!-- 상단 헤더 -->
-  <header class="pt-10 pb-6 px-4 text-center">
-    <p class="text-[11px] font-bold tracking-wider text-[#E07A5F] mb-1">
-      삼시다끼 · @if_eto2017
-    </p>
-    <h1 class="brand-title text-3xl sm:text-4xl text-[#3D352E] mb-2">
-      알뜰편집샵
-    </h1>
-    <p class="text-xs sm:text-sm text-[#7D7166]">
-      알림 없이 편할 때 쓱 둘러보는 살림·특가 선반
-    </p>
-
-    <!-- 검색 돋보기 -->
-    <div class="max-w-md mx-auto mt-6">
+    <div class="max-w-md mx-auto mt-5">
       <div class="relative">
-        <svg class="w-4 h-4 text-[#9E9185] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
-             fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round"
-                d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-        </svg>
-        <input id="searchInput" type="text"
-               placeholder="상품명, 번호, 키워드(쿠팡/토스)로 찾기"
-               class="w-full pl-11 pr-4 py-2.5 rounded-full bg-white border border-[#E8D7D0] text-sm text-[#3D352E] placeholder-[#A89B8E] shadow-sm focus:outline-none focus:border-[#E07A5F] transition" />
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="상품명, 번호, 키워드(쿠팡/토스)로 찾기"
+          class="w-full rounded-full bg-white/95 border border-[#EBD8D0] px-4 py-2.5 text-sm text-[#2C241E] placeholder-[#A89A90] focus:outline-none focus:border-[#C45A3B] shadow-sm"
+        />
       </div>
     </div>
 
-    <!-- 카테고리 필터 -->
-    <div id="categoryBar" class="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto hide-scrollbar max-w-4xl mx-auto mt-5 px-1 pb-1"></div>
+    <nav id="categoryBar" class="flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap max-w-2xl mx-auto mt-4">
+      <!-- JS 렌더링 -->
+    </nav>
   </header>
 
-  <!-- 메인 콘텐츠 -->
-  <main class="flex-1 w-full max-w-5xl mx-auto px-4 pb-6 space-y-10">
-
-    <!-- 섹션 1: 요즘 눈여겨본 특가 -->
-    <section id="featuredSection">
-      <div class="flex items-end justify-between mb-4">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 pb-12 space-y-10">
+    <section id="featuredSection" class="space-y-3">
+      <div class="flex items-baseline justify-between">
         <div>
-          <h2 class="text-lg font-bold text-[#3D352E] flex items-center gap-2">
-            <span class="w-1.5 h-4 rounded-full bg-[#E07A5F] inline-block"></span>
+          <h2 class="text-base sm:text-lg font-bold text-[#2C241E] flex items-center gap-1.5">
+            <span class="inline-block w-1.5 h-4 rounded-full bg-[#C45A3B]"></span>
             요즘 눈여겨본 특가
           </h2>
-          <p class="text-xs text-[#7D7166] mt-0.5">가격·구성이 괜찮아 잠시 꺼내둔 선반이에요</p>
+          <p class="text-xs text-[#8A7B70]">가격·구성이 괜찮아 잠시 꺼내둔 선반이에요</p>
         </div>
-        <span id="featuredCount" class="text-xs text-[#8C7F73]">0개</span>
+        <span id="featuredCount" class="text-xs text-[#8A7B70]">0개</span>
       </div>
-      <div id="featuredGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+      <div id="featuredGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5"></div>
     </section>
 
-    <!-- 섹션 2: 카테고리별 모아보기 -->
-    <section id="allSection">
-      <div class="flex items-end justify-between mb-4">
+    <section class="space-y-3">
+      <div class="flex items-baseline justify-between">
         <div>
-          <h2 class="text-lg font-bold text-[#3D352E]">카테고리별 모아보기</h2>
-          <p class="text-xs text-[#7D7166] mt-0.5">카드를 누르면 해당 상품 페이지로 바로 이동해요</p>
+          <h2 id="allSectionTitle" class="text-base sm:text-lg font-bold text-[#2C241E]">카테고리별 모아보기</h2>
+          <p class="text-xs text-[#8A7B70]">카드를 누르면 해당 상품 페이지로 바로 이동해요</p>
         </div>
-        <span id="allCount" class="text-xs text-[#8C7F73]">0개</span>
+        <span id="allCount" class="text-xs text-[#8A7B70]">0개</span>
       </div>
-      <div id="allGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
-      <div id="emptyState" class="hidden text-center py-14 text-sm text-[#8C7F73]">
-        검색 조건에 맞는 상품이 없어요. 다른 키워드로 찾아보실까요?
-      </div>
+      <div id="allGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5"></div>
     </section>
 
-    <!-- 슬림 오픈채팅 배너 -->
-    <section class="max-w-3xl mx-auto pt-2">
-      <a href="https://open.kakao.com/o/pb87Lp0i" target="_blank" rel="noopener noreferrer"
-         class="flex items-center justify-between gap-3 px-5 py-3 rounded-2xl bg-[#F3EFE8] border border-[#E5DDD2] hover:bg-[#ECE5DA] transition">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:gap-2.5 min-w-0">
-          <span class="text-[11px] font-bold tracking-wider text-[#E07A5F] shrink-0">OPEN CHAT</span>
-          <span class="text-sm font-bold text-[#3D352E] truncate">오늘의특가.핫딜.알뜰쇼핑의 모든것</span>
-          <span class="text-xs text-[#7D7166] hidden md:inline">· 알림 끄고 편할 때 쓱 보러 오세요</span>
+    <section class="max-w-4xl mx-auto pt-2">
+      <a
+        href="https://open.kakao.com/o/pb87Lp0i"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex items-center justify-between gap-4 rounded-2xl bg-white/90 border border-[#EAD7CE] px-5 py-4 hover:border-[#C45A3B] transition shadow-sm"
+      >
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold tracking-wider text-[#C45A3B]">OPEN CHAT</p>
+          <p class="text-sm sm:text-base font-bold text-[#2C241E] truncate">
+            오늘의특가.핫딜.알뜰쇼핑의 모든것
+            <span class="font-normal text-xs text-[#8A7B70] ml-1.5">· 알림 끄고 편할 때 쓱 보러 오세요</span>
+          </p>
         </div>
-        <span class="shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full bg-[#3D352E] text-white">
+        <span class="shrink-0 rounded-full bg-[#2C241E] text-white text-xs font-semibold px-3.5 py-2">
           들어가기 →
         </span>
       </a>
     </section>
   </main>
 
-  <!-- 하단 푸터 (전체 상품 기준 대가성 문구) -->
-  <footer class="border-t border-[#EEDFD9] py-8 px-4 text-center text-xs text-[#8C7F73] space-y-1.5 mt-6">
-    <p class="font-semibold text-[#5C5147]">
-      삼시다끼 알뜰편집샵 <span class="font-normal text-[#9E9185]">@if_eto2017</span>
-    </p>
-    <p>
-      이 페이지의 상품 링크는 쿠팡 파트너스 및 토스쇼핑 쉐어링크 활동의 일환으로,
-      구매 시 일정액의 수수료를 제공받으며 구매자 결제 가격은 동일합니다.
+  <footer class="border-t border-[#EAD7CE]/80 py-6 px-4 text-center space-y-1.5">
+    <p class="text-xs font-semibold text-[#5E5248]">삼시다끼 알뜰편집샵 @if_eto2017</p>
+    <p class="text-[11px] text-[#8A7B70]">
+      이 페이지의 상품 링크는 쿠팡 파트너스 및 토스쇼핑 쉐어링크 활동의 일환으로, 구매 시 일정액의 수수료를 제공받으며 구매자 결제 가격은 동일합니다.
     </p>
     <p class="text-[11px] text-[#A89B8E]">
       가격·재고는 작성 시점 기준이며 결제 전 각 판매처 상세 페이지에서 다시 확인해 주세요.
@@ -120,13 +104,11 @@
   </footer>
 
   <script>
-    // =========================================
+    // =========================================================================
     // Supabase sync_state 연동 설정
-    // SUPABASE_ANON_KEY만 본인 값으로 채우세요.
-    // 비워두면 SAMPLE_PRODUCTS가 표시됩니다.
-    // =========================================
+    // =========================================================================
     const SUPABASE_URL = 'https://poncaspnycpcikkuqsrg.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_b54Qb2l5HyAMVoKXFq3AGQ_0Bfg_iJu';
+    const SUPABASE_ANON_KEY = 'sb_publishable_b54Qb2l5HyAMVoKXFjq3AGQ_0Bfg_iJu';
     const TABLE_NAME = 'sync_state';
     const SYNC_KEY = 'zkfqnfla1@@';
 
@@ -134,7 +116,7 @@
 
     const SAMPLE_PRODUCTS = [
       { id: 24, title: '동원샘물 무라벨 생수 2L × 24병', price: 14790, unit: '100ml당 31원', platform: '쿠팡', category: '먹거리·장보기', featured: true, badge: '단가 굿', emoji: '💧', image: '', url: 'https://open.kakao.com/o/pb87Lp0i' },
-      { id: 23, title: '저당 닭가슴살 간장계란 볶음밥 200g × 20팩', price: 28800, unit: '팩당 1,440원', platform: '토스', category: '먹거리·장보기', featured: true, badge: '오늘만', emoji: '🍚', image: '', url: 'https://open.kakao.com/o/pb87Lp0i' },
+      { id: 23, title: '저당 닭가슴살 간장계란 볶음밥 200g × 20팩', price: 28800, unit: '팩당 1,440원', platform: '토스', category: '먹거리·장보기', featured: true, badge: '오늘만', emoji: '🍙', image: '', url: 'https://open.kakao.com/o/pb87Lp0i' },
       { id: 22, title: '3겹 데코 롤화장지 30m × 30롤', price: 12900, unit: '롤당 430원', platform: '쿠팡', category: '살림·주방', featured: true, badge: '단가 굿', emoji: '🧻', image: '', url: 'https://open.kakao.com/o/pb87Lp0i' },
       { id: 21, title: '고양이 벤토나이트 무향 모래 10kg × 2포', price: 21900, unit: 'kg당 1,095원', platform: '쿠팡', category: '애옹씨네', featured: true, badge: '단가 굿', emoji: '🐾', image: '', url: 'https://open.kakao.com/o/pb87Lp0i' }
     ];
@@ -144,114 +126,151 @@
     let searchQuery = '';
 
     function formatPrice(num) {
-      return Number(num || 0).toLocaleString('ko-KR') + '원';
+      const n = Number(String(num ?? '').replace(/[^0-9.-]/g, ''));
+      return Number.isFinite(n) && n > 0 ? n.toLocaleString('ko-KR') + '원' : '가격 확인';
     }
 
-    function normalizePlatform(raw) {
-      const s = String(raw || '').toLowerCase();
-      if (s.includes('쿠팡') || s.includes('coupang')) return '쿠팡';
-      if (s.includes('토스') || s.includes('toss')) return '토스';
-      return raw || '';
+    // 이중/다중 이스케이프된 JSON 문자열까지 안전하게 파싱
+    function deepParseJson(value, maxDepth = 4) {
+      let current = value;
+      for (let i = 0; i < maxDepth; i++) {
+        if (typeof current !== 'string') break;
+        const trimmed = current.trim();
+        if (!trimmed) return null;
+        try {
+          current = JSON.parse(trimmed);
+        } catch (e) {
+          return null;
+        }
+      }
+      return current;
     }
 
-    function extractDraftItems(payload) {
-      if (!payload) return [];
-      const obj = typeof payload === 'string' ? JSON.parse(payload) : payload;
-      const draftRaw = obj.deal_gen_v6_draft ?? obj.draft ?? [];
-      const list = typeof draftRaw === 'string' ? JSON.parse(draftRaw) : draftRaw;
-      return Array.isArray(list) ? list : [];
+    function detectPlatform(rawPlatform, url = '', name = '') {
+      const text = `${rawPlatform || ''} ${url || ''} ${name || ''}`.toLowerCase();
+      if (text.includes('토스') || text.includes('toss')) return '토스';
+      return '쿠팡';
     }
 
-    function mapDraftToProducts(items) {
-      return items
-        .filter(item => item && (item.title || item.name || item.productName))
-        .map((item, idx) => {
-          const title = item.title || item.name || item.productName || '';
-          const price = Number(item.price ?? item.salePrice ?? item.currentPrice ?? 0);
-          const unit = item.unit || item.unitPriceText || item.unitText || '';
-          const platform = normalizePlatform(item.platform || item.mall || item.source);
-          const url = item.url || item.link || item.shareUrl || '#';
-          const badge = item.badge || (item.isToday || item.todayOnly ? '오늘만' : '');
-          const category = item.category || (
-            /고양이|모래|스크래쳐|애옹/.test(title) ? '애옹씨네' :
-            /캠핑|테이블|랜턴|버너/.test(title) ? '캠핑·야외' :
-            /생수|라면|밥|볶음밥|닭가슴살|양파|간식/.test(title) ? '먹거리·장보기' :
-            '살림·주방'
-          );
+    function detectCategory(item, title) {
+      const explicit = String(item.category || item.cat || '').trim();
+      if (CATEGORIES.includes(explicit) && explicit !== '전체') return explicit;
+      const t = `${explicit} ${title}`.toLowerCase();
+      if (t.includes('고양이') || t.includes('묘') || t.includes('모래') || t.includes('애옹')) return '애옹씨네';
+      if (t.includes('캠핑') || t.includes('화로') || t.includes('랜턴') || t.includes('버너') || t.includes('야외')) return '캠핑·야외';
+      if (t.includes('생수') || t.includes('볶음밥') || t.includes('닭가슴살') || t.includes('젤리') || t.includes('식품') || t.includes('간식') || t.includes('먹거리')) return '먹거리·장보기';
+      return '살림·주방';
+    }
 
-          return {
-            id: item.id ?? (items.length - idx),
-            title,
-            price,
-            unit,
-            platform,
-            category,
-            featured: Boolean(item.featured ?? item.is_featured ?? (idx < 4)),
-            badge,
-            emoji: '🛒',
-            image: item.image || item.image_url || item.thumb || '',
-            url
-          };
+    function extractUrl(item) {
+      const candidates = [item.url, item.link, item.shareUrl, item.share_url, item.coupangUrl, item.tossUrl];
+      for (const c of candidates) {
+        if (typeof c === 'string' && /^https?:\/\//i.test(c.trim())) {
+          return c.trim();
+        }
+      }
+      return 'https://open.kakao.com/o/pb87Lp0i';
+    }
+
+    function buildUnitText(item) {
+      if (item.unit && String(item.unit).trim()) return String(item.unit).trim();
+      const qty = item.qty ? String(item.qty).trim() : '';
+      const unitPrice = item.unitPrice || item.unit_price || '';
+      if (unitPrice) return String(unitPrice).trim();
+      if (qty) return qty;
+      return '';
+    }
+
+    function mapDraftToProducts(rawDraft) {
+      const parsed = deepParseJson(rawDraft);
+      const list = Array.isArray(parsed)
+        ? parsed
+        : (parsed && Array.isArray(parsed.items) ? parsed.items : []);
+
+      const mapped = [];
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        if (!item || typeof item !== 'object') continue;
+
+        const title = String(item.name || item.title || item.productName || '').trim();
+        if (!title) continue;
+
+        const numericPrice = Number(String(item.price ?? '').replace(/[^0-9.-]/g, '')) || 0;
+        const platform = detectPlatform(item.platform, extractUrl(item), title);
+        const category = detectCategory(item, title);
+        const memo = String(item.memoCustom || item.memo || item.memoOption || '').trim();
+        const badge = memo || (platform === '토스' ? '오늘만' : '단가 굿');
+        const url = extractUrl(item);
+        const emoji = item.emoji || (platform === '토스' ? '⚡' : '🛒');
+
+        mapped.push({
+          id: item.id ?? (list.length - i),
+          title,
+          price: numericPrice,
+          unit: buildUnitText(item),
+          platform,
+          category,
+          featured: i < 4,
+          badge,
+          emoji,
+          image: typeof item.image === 'string' ? item.image : '',
+          url
         });
+      }
+      return mapped;
     }
 
-    function createCardHTML(item) {
-      const platformClass = item.platform === '쿠팡'
-        ? 'bg-[#FFF1EC] text-[#D95B38]'
-        : 'bg-[#F0EFEA] text-[#3D352E]';
+    async function loadProductsFromSupabase() {
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY || typeof window.supabase === 'undefined') {
+        return;
+      }
+      try {
+        const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const { data, error } = await client
+          .from(TABLE_NAME)
+          .select('payload')
+          .eq('sync_key', SYNC_KEY)
+          .limit(1);
 
-      const badgeClass = item.badge === '오늘만'
-        ? 'bg-[#3D352E] text-white'
-        : 'bg-[#FCE8E2] text-[#C85A3D]';
+        if (error) {
+          console.warn('Supabase 조회 오류:', error.message);
+          return;
+        }
 
-      const thumbContent = item.image
-        ? `<img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover" loading="lazy" />`
-        : `<span class="text-4xl">${item.emoji || '🛒'}</span>`;
+        const row = Array.isArray(data) ? data[0] : data;
+        const payload = deepParseJson(row?.payload);
+        const rawDraft = payload?.deal_gen_v6_draft;
+        const mapped = mapDraftToProducts(rawDraft);
 
-      return `
-        <a href="${item.url || '#'}" target="_blank" rel="noopener noreferrer"
-           class="group bg-white rounded-2xl border border-[#EEDFD9] overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition flex flex-col">
-          <div class="relative aspect-square bg-[#F5EFEA] flex items-center justify-center overflow-hidden">
-            ${thumbContent}
-            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-white/90 text-[10px] font-bold text-[#5C5147] shadow-sm">
-              #${item.id}
-            </span>
-            <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${platformClass}">
-              ${item.platform || ''}
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col flex-1 justify-between gap-2">
-            <h3 class="text-xs sm:text-[13px] font-semibold text-[#3D352E] leading-snug line-clamp-2 group-hover:text-[#E07A5F] transition">
-              ${item.title}
-            </h3>
-            <div class="space-y-1.5">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-sm sm:text-[15px] font-bold text-[#2E2722]">${formatPrice(item.price)}</span>
-                ${item.badge ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${badgeClass}">${item.badge}</span>` : ''}
-              </div>
-              ${item.unit ? `<span class="inline-block px-2 py-0.5 rounded-md bg-[#F6F1EC] text-[10px] font-medium text-[#7D7166]">${item.unit}</span>` : ''}
-            </div>
-          </div>
-        </a>
-      `;
+        if (mapped.length > 0) {
+          PRODUCTS = mapped;
+          renderAll();
+        }
+      } catch (err) {
+        console.warn('Supabase 불러오기 실패:', err);
+      }
     }
 
     function renderCategories() {
       const bar = document.getElementById('categoryBar');
-      bar.innerHTML = CATEGORIES.map(cat => {
-        const isActive = cat === activeCategory;
-        const cls = isActive
-          ? 'bg-[#3D352E] text-white border-[#3D352E]'
-          : 'bg-white text-[#5C5147] border-[#E8D7D0] hover:border-[#E07A5F]';
+      bar.innerHTML = CATEGORIES.map((cat) => {
+        const active = cat === activeCategory;
         return `
-          <button type="button" data-cat="${cat}"
-                  class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${cls}">
+          <button
+            type="button"
+            data-cat="${cat}"
+            class="cat-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition ${
+              active
+                ? 'bg-[#2C241E] text-white shadow-sm'
+                : 'bg-white/85 text-[#5E5248] border border-[#E6D4CC] hover:border-[#C45A3B]'
+            }"
+          >
             ${cat}
           </button>
         `;
       }).join('');
 
-      bar.querySelectorAll('button').forEach(btn => {
+      bar.querySelectorAll('.cat-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeCategory = btn.dataset.cat;
           renderAll();
@@ -259,82 +278,90 @@
       });
     }
 
-    function matchesSearch(item) {
-      if (!searchQuery) return true;
-      const q = searchQuery.toLowerCase();
-      return (
-        String(item.title || '').toLowerCase().includes(q) ||
-        String(item.platform || '').toLowerCase().includes(q) ||
-        String(item.category || '').toLowerCase().includes(q) ||
-        String(item.id || '').includes(q.replace('#', ''))
-      );
+    function createCardHtml(item) {
+      const platformBadgeClass =
+        item.platform === '토스'
+          ? 'bg-[#EBF3FF] text-[#1B64DA]'
+          : 'bg-[#FFF0E8] text-[#C45A3B]';
+
+      const mediaHtml = item.image
+        ? `<img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover" loading="lazy" />`
+        : `<span class="text-4xl select-none">${item.emoji || '🛍️'}</span>`;
+
+      return `
+        <a
+          href="${item.url}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group flex flex-col rounded-2xl bg-white border border-[#EDE0D8] overflow-hidden hover:border-[#C45A3B] hover:-translate-y-0.5 transition shadow-sm"
+        >
+          <div class="relative aspect-square bg-[#F5EFEA] flex items-center justify-center overflow-hidden">
+            <span class="absolute top-2.5 left-2.5 rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-[#6E6056]">
+              #${item.id}
+            </span>
+            <span class="absolute top-2.5 right-2.5 rounded-md px-2 py-0.5 text-[10px] font-bold ${platformBadgeClass}">
+              ${item.platform}
+            </span>
+            ${mediaHtml}
+          </div>
+          <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
+            <h3 class="text-xs sm:text-sm font-semibold text-[#2C241E] line-clamp-2 leading-snug group-hover:text-[#C45A3B] transition">
+              ${item.title}
+            </h3>
+            <div class="space-y-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm sm:text-base font-extrabold text-[#2C241E]">${formatPrice(item.price)}</span>
+                ${item.badge ? `<span class="rounded bg-[#FDF1EC] px-1.5 py-0.5 text-[10px] font-bold text-[#C45A3B]">${item.badge}</span>` : ''}
+              </div>
+              ${item.unit ? `<p class="text-[11px] text-[#8A7B70] truncate">${item.unit}</p>` : ''}
+            </div>
+          </div>
+        </a>
+      `;
+    }
+
+    function getFilteredProducts() {
+      const q = searchQuery.trim().toLowerCase();
+      return PRODUCTS.filter((item) => {
+        const catMatch =
+          activeCategory === '전체' ||
+          activeCategory === '요즘 눈여겨본 특가' ||
+          item.category === activeCategory;
+        if (!catMatch) return false;
+        if (!q) return true;
+        const hay = `${item.id} ${item.title} ${item.platform} ${item.category} ${item.unit} ${item.badge}`.toLowerCase();
+        return hay.includes(q);
+      });
     }
 
     function renderAll() {
       renderCategories();
 
-      const featuredItems = PRODUCTS.filter(p => p.featured && matchesSearch(p));
-      const filteredAll = PRODUCTS.filter(p => {
-        if (!matchesSearch(p)) return false;
-        if (activeCategory === '전체') return true;
-        if (activeCategory === '요즘 눈여겨본 특가') return p.featured;
-        return p.category === activeCategory;
-      });
-
+      const featuredList = PRODUCTS.filter((p) => p.featured).slice(0, 4);
       const featuredSection = document.getElementById('featuredSection');
-      const featuredGrid = document.getElementById('featuredGrid');
-      const featuredCount = document.getElementById('featuredCount');
+      const showFeatured = activeCategory === '전체' && !searchQuery.trim();
+      featuredSection.classList.toggle('hidden', !showFeatured);
+      document.getElementById('featuredCount').textContent = `${featuredList.length}개`;
+      document.getElementById('featuredGrid').innerHTML = featuredList.map(createCardHtml).join('');
 
-      if (activeCategory === '전체' && featuredItems.length > 0) {
-        featuredSection.classList.remove('hidden');
-        featuredCount.textContent = `${featuredItems.length}개`;
-        featuredGrid.innerHTML = featuredItems.map(createCardHTML).join('');
-      } else {
-        featuredSection.classList.add('hidden');
-      }
-
-      const allGrid = document.getElementById('allGrid');
-      const allCount = document.getElementById('allCount');
-      const emptyState = document.getElementById('emptyState');
-
-      allCount.textContent = `${filteredAll.length}개`;
-      if (filteredAll.length === 0) {
-        allGrid.innerHTML = '';
-        emptyState.classList.remove('hidden');
-      } else {
-        emptyState.classList.add('hidden');
-        allGrid.innerHTML = filteredAll.map(createCardHTML).join('');
-      }
-    }
-
-    async function init() {
-      if (SUPABASE_URL && SUPABASE_ANON_KEY && TABLE_NAME && window.supabase) {
-        try {
-          const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-          const { data, error } = await client
-            .from(TABLE_NAME)
-            .select('payload')
-            .eq('sync_key', SYNC_KEY)
-            .maybeSingle();
-
-          if (!error && data && data.payload) {
-            const draftItems = extractDraftItems(data.payload);
-            const mapped = mapDraftToProducts(draftItems);
-            if (mapped.length > 0) {
-              PRODUCTS = mapped;
-            }
-          }
-        } catch (e) {
-          console.error('Supabase 불러오기 실패:', e);
-        }
-      }
-      renderAll();
+      const filtered = getFilteredProducts();
+      document.getElementById('allSectionTitle').textContent =
+        activeCategory === '전체' ? '카테고리별 모아보기' : activeCategory;
+      document.getElementById('allCount').textContent = `${filtered.length}개`;
+      document.getElementById('allGrid').innerHTML = filtered.length
+        ? filtered.map(createCardHtml).join('')
+        : `<div class="col-span-full text-center py-12 text-sm text-[#8A7B70]">조건에 맞는 상품이 없어요.</div>`;
     }
 
     document.getElementById('searchInput').addEventListener('input', (e) => {
-      searchQuery = e.target.value.trim();
+      searchQuery = e.target.value;
       renderAll();
     });
+
+    async function init() {
+      renderAll();
+      await loadProductsFromSupabase();
+    }
 
     init();
   </script>
