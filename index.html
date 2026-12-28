@@ -403,7 +403,7 @@
       return { label: `1${unit}당 단가 (${qtyNum}${unit} 기준)`, value: v, text: `1${unit}당 ${v.toLocaleString()}원` };
     }
 
-    function buildMessage(s) {
+   function buildMessage(s) {
       const priceNum = parsePriceNumber(s.price);
       const prevNum = parsePriceNumber(s.prevPrice);
       const url = extractUrl(s.linkRaw);
@@ -416,33 +416,34 @@
         ? `${priceNum.toLocaleString()}원${prevNum > priceNum ? ` (기존 ${prevNum.toLocaleString()}원)` : ""}`
         : "";
 
-      let body = "";
+      let topLines = [];
       if (s.style === "clean") {
-        body = [
+        topLines = [
           `🛒 ${namePart || "특가 상품"}`,
-          priceLine ? `🔥 가격: ${priceLine}\n` : "",
-          unitInfo ? `⚖️ ${unitInfo}` : "",
-          hook ? `💬 ${hook}` : ""
-        ].filter(Boolean).join("\n");
+          priceLine ? `🔥 가격: ${priceLine}` : "",
+          unitInfo ? `⚖️ ${unitInfo}` : ""
+        ];
       } else if (s.style === "tip") {
-        body = [
+        topLines = [
           `💡 ${namePart || "특가 상품"}`,
-          priceLine ? `🔥 ${priceLine}에 올라와 있어요.\n` : "",
-          unitInfo ? `⚖️ ${unitInfo}` : "",
-          hook ? `💬 ${hook}` : ""
-        ].filter(Boolean).join("\n");
+          priceLine ? `🔥 ${priceLine}에 올라와 있어요.` : "",
+          unitInfo ? `⚖️ ${unitInfo}` : ""
+        ];
       } else {
-        body = [
+        topLines = [
           `📌 ${namePart || "특가 상품"}`,
-          priceLine ? `🔥 ${priceLine}\n` : "",
-          unitInfo ? `⚖️ ${unitInfo}` : "",
-          hook ? `💬 ${hook}` : ""
-        ].filter(Boolean).join("\n");
+          priceLine ? `🔥 ${priceLine}` : "",
+          unitInfo ? `⚖️ ${unitInfo}` : ""
+        ];
       }
 
-      return [notice, "", body, "", url ? `👉 ${url}` : "(URL이 자동 추출되지 않았습니다)"]
-        .filter((v, idx, arr) => !(v === "" && arr[idx - 1] === ""))
-        .join("\n");
+      const body = topLines.filter(Boolean).join("\n");
+      const hookBlock = hook ? `💬 ${hook}` : "";
+      const linkBlock = url ? `👉 ${url}` : "(URL이 자동 추출되지 않았습니다)";
+
+      return [notice, body, hookBlock, linkBlock]
+        .filter(Boolean)
+        .join("\n\n");
     }
 
     function addSlotAfter(index) {
