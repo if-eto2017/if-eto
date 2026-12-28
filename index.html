@@ -292,26 +292,21 @@
     }
     const OPENCHAT_ROOM_NAME = "오늘의특가.핫딜.알뜰쇼핑의 모든것";
 
-    function buildThreadsBody(s) {
-      const priceNum = parsePriceNumber(s.price);
-      const prevNum = parsePriceNumber(s.prevPrice);
-      const unitInfo = calcUnitInfo(priceNum, s.qty, s.unit).text;
-      const hook = (s.hook || "").trim();
-      const nameText = (s.name || "특가 상품").trim();
-      const priceText = priceNum > 0
-        ? `${priceNum.toLocaleString()}원${prevNum > priceNum ? ` (이전 ${prevNum.toLocaleString()}원)` : ""}`
-        : "";
+   function buildThreadsBody(s) {
+  const priceNum = parsePriceNumber(s.price);
+  const prevNum = parsePriceNumber(s.prevPrice);
+  const unitInfo = calcUnitInfo(priceNum, s.qty, s.unit).text;
+  const nameText = (s.name || "오늘 체크한 상품").trim();
 
-      const lines = [
-        nameText,
-        priceText ? `가격 ${priceText}` : "",
-        unitInfo ? `환산 ${unitInfo}` : "",
-        hook || "필요하셨던 분들만 참고해 보세요."
-      ].filter(Boolean);
+  const pricePart = priceNum > 0
+    ? ` ${priceNum.toLocaleString()}원대${prevNum > priceNum ? ` (이전 ${prevNum.toLocaleString()}원)` : ""}`
+    : "";
+  const unitPart = unitInfo ? ` (${unitInfo})` : "";
 
-      return lines.join("\n");
-    }
-
+  const line1 = `${nameText}${pricePart}${unitPart} 메모해 둡니다.`;
+  const line2 = "장바구니 비교용으로 남겨두는 기록이라 편할 때만 확인해 보세요.";
+  return `${line1}\n\n${line2}`;
+}
     function buildThreadsReply(s) {
       const url = extractUrl(s.linkRaw);
       const notice = (s.notice || "").trim();
