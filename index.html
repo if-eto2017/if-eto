@@ -715,14 +715,19 @@
     function renderOutputs() {
       const el = document.getElementById("outputsContainer");
       el.innerHTML = slots.map((s, i) => `
-        <div class="slot-card">
-          <div class="slot-head">
-            <span class="badge">${i + 1}번 상품</span>
-            <button type="button" class="btn btn-amber" onclick="copySlot(${i})">문구 복사 & 이력 저장</button>
-          </div>
-          <div class="msg-box" contenteditable="true" spellcheck="false" style="white-space: pre-wrap;">${esc(buildMessage(s))}</div>
-        </div>
-      `).join("");
+    <div class="slot-card">
+      <div class="slot-head">
+        <span class="badge">${i + 1}번 상품</span>
+        <button type="button" class="btn btn-amber" onclick="copySlot(${i})">문구 복사 & 이력 저장</button>
+      </div>
+      <div class="ch-tabs">
+        <button type="button" class="ch-tab ${(s.channel || "openchat") === "openchat" ? "active" : ""}" onclick="setSlotChannel(${s.id}, 'openchat')">오픈채팅 공지</button>
+        <button type="button" class="ch-tab ${s.channel === "threads_body" ? "active" : ""}" onclick="setSlotChannel(${s.id}, 'threads_body')">스레드 본문</button>
+        <button type="button" class="ch-tab ${s.channel === "threads_reply" ? "active" : ""}" onclick="setSlotChannel(${s.id}, 'threads_reply')">스레드 첫 댓글</button>
+      </div>
+      <div class="msg-box" contenteditable="true" spellcheck="false" style="white-space: pre-wrap;">${esc(getChannelMessage(s))}</div>
+    </div>
+  `).join("");
 
       el.querySelectorAll(".msg-box").forEach((box, idx) => {
         box.addEventListener("input", () => {
