@@ -38,7 +38,7 @@
     .saved-preview-title { font-weight: 700; margin-bottom: 6px; font-size: 13px; color: #047857; }
     .toast { font-size: 13px; font-weight: 700; color: #15803d; min-height: 20px; margin-top: 8px; }
     .hidden { display: none; }
-    .help-inline { font-size: 11.5px; color: #64748b; margin-top: 3px; }
+    .help-inline { font-size: 11.5px; color: #64748b; margin-top: 3px; word-break: break-all; }
 
     /* 2번 탭: 가격 변동 비교 카드 UI */
     .filter-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -47,7 +47,9 @@
     .pill-btn.active { background: #111827; color: #fff; border-color: #111827; }
     .search-input { width: 290px; max-width: 100%; border-radius: 12px; border: 1px solid #cbd5e1; padding: 9px 14px; min-height: 42px; font-size: 14px; }
     .stat-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-    .stat-chip { background: #f8fafc; border: 1px solid #e2e8f0; color: #334155; border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 700; }
+    .stat-chip { background: #f8fafc; border: 1px solid #e2e8f0; color: #334155; border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s ease; }
+    .stat-chip:hover { background: #e2e8f0; }
+    .stat-chip.active { background: #111827; color: #fff; border-color: #111827; }
 
     .prod-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
     .prod-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
@@ -107,7 +109,7 @@
       <div class="top-bar">
         <div>
           <h1>쿠팡+토스 특가문구 + 가격 변동 비교기</h1>
-          <p class="sub">상품별 블록 추가·삭제, URL 자동 추출, 단위별 단가 통일 환산</p>
+          <p class="sub">상품별 블록 추가·삭제, URL 자동 추출, 동일 날짜 중복 정리(최종 1건), 단위별 단가 환산</p>
         </div>
         <div class="btn-row">
           <button type="button" class="btn btn-green" onclick="exportCsv()">엑셀(CSV) 저장</button>
@@ -151,7 +153,7 @@
       <div class="filter-top">
         <div class="filter-pills">
           <button type="button" class="pill-btn active" data-plat="전체" onclick="setFilterPlatform('전체')">전체 보기</button>
-          <button type="button" class="pill-btn" data-plat="토스" onclick="setFilterPlatform('토스쇼핑')">토스</button>
+          <button type="button" class="pill-btn" data-plat="토스" onclick="setFilterPlatform('토스')">토스</button>
           <button type="button" class="pill-btn" data-plat="쿠팡" onclick="setFilterPlatform('쿠팡')">쿠팡</button>
         </div>
         <input id="histSearch" type="text" class="search-input" placeholder="상품명 또는 옵션 검색..." oninput="renderHistory()" />
@@ -160,6 +162,7 @@
       <div id="statRow" class="stat-row"></div>
       <div id="historyContainer"></div>
       <div class="hist-actions">
+        <button type="button" class="btn btn-slate" onclick="dedupeHistoryNow()">동일 날짜 중복 정리</button>
         <button type="button" class="btn btn-slate" onclick="removeZeroPriceHistory()">0원 이력 정리</button>
         <button type="button" class="btn btn-red" onclick="clearHistory()">이력 전체 삭제</button>
       </div>
@@ -178,6 +181,7 @@
     ];
 
     let filterPlatform = "전체";
+    let filterStatus = "all"; // all | down | up
 
     function todayStr() {
       const d = new Date();
@@ -211,6 +215,12 @@
       const cleaned = String(val ?? "").replace(/[^0-9.-]/g, "");
       const n = Number(cleaned);
       return Number.isFinite(n) ? Math.round(n) : 0;
+    }
+
+    function formatCommaInput(val) {
+      const digits = String(val ?? "").replace(/[^0-9]/g, "");
+      if (!digits) return "";
+      return Number(digits).toLocaleString();
     }
 
     function normalizeDateLabel(rawDate, seqIdx) {
@@ -252,7 +262,7 @@
         id: Date.now() + Math.random(),
         platform: "토스",
         name: "",
-        memoOption: "🚨최저가",
+        memoOption: "🚨최저가!",
         memoCustom: "",
         qty: "",
         unit: "개",
@@ -263,7 +273,8 @@
         hook: "",
         style: "hot",
         notice: defaultNotice("토스"),
-        noticeEdited: false
+        noticeEdited: false,
+        manualEdited: false
       };
     }
 
@@ -275,16 +286,89 @@
     let slots = [makeEmptySlot()];
     let priceHistory = [];
 
+    // 동일 상품 + 동일 날짜는 최종 1건만 유지
+    function dedupeHistoryKeepLast(list) {
+      const map = new Map();
+      // 배열 뒤쪽(또는 최신 기록)이 남도록 순회
+      list.forEach((r) => {
+        const platform = normalizePlatform(r.platform);
+        const name = (r.name || "상품").trim();
+        const date = normalizeDateLabel(r.date, 0);
+        const key = `${platform}__${name}__${date}`;
+        map.set(key, {
+          ...r,
+          platform,
+          name,
+          date,
+          price: parsePriceNumber(r.price),
+          unit: normalizeUnit(r.unit || "개")
+        });
+      });
+      return Array.from(map.values()).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    }
+
+    function upsertHistoryEntry(entry) {
+      const platform = normalizePlatform(entry.platform);
+      const name = (entry.name || "상품").trim();
+      const date = normalizeDateLabel(entry.date, 0);
+      const normalized = {
+        ...entry,
+        platform,
+        name,
+        date,
+        price: parsePriceNumber(entry.price),
+        unit: normalizeUnit(entry.unit || "개")
+      };
+
+      const idx = priceHistory.findIndex(
+        (r) =>
+          normalizePlatform(r.platform) === platform &&
+          (r.name || "상품").trim() === name &&
+          normalizeDateLabel(r.date, 0) === date
+      );
+
+      if (idx >= 0) {
+        priceHistory[idx] = { ...priceHistory[idx], ...normalized };
+      } else {
+        priceHistory.unshift(normalized);
+      }
+      localStorage.setItem(HIST_KEY, JSON.stringify(priceHistory));
+    }
+
+    function findPreviousPrice(platform, name, currentDate) {
+      const p = normalizePlatform(platform);
+      const n = String(name || "").trim();
+      if (!n) return null;
+      const cur = currentDate || todayStr();
+
+      const matches = priceHistory
+        .filter((r) => normalizePlatform(r.platform) === p && (r.name || "").trim() === n)
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+      const earlier = matches.find((r) => r.date < cur);
+      if (earlier) return earlier;
+      return matches[0] || null;
+    }
+
     function loadAll() {
       try {
         const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
-        if (Array.isArray(d) && d.length) slots = d;
+        if (Array.isArray(d) && d.length) {
+          slots = d.map((s) => ({
+            ...makeEmptySlot(),
+            ...s,
+            price: s.price ? formatCommaInput(s.price) : "",
+            prevPrice: s.prevPrice ? formatCommaInput(s.prevPrice) : "",
+            linkRaw: extractUrl(s.linkRaw) || s.linkRaw || ""
+          }));
+        }
         const h = JSON.parse(localStorage.getItem(HIST_KEY) || "null");
         if (Array.isArray(h)) {
-          priceHistory = h.flatMap(raw => {
+          const flattened = h.flatMap((raw) => {
             const normList = normalizeHistoryItem(raw);
             return Array.isArray(normList) ? normList : (normList ? [normList] : []);
           });
+          priceHistory = dedupeHistoryKeepLast(flattened);
         }
       } catch (_) {}
       render();
@@ -336,27 +420,27 @@
       if (s.style === "clean") {
         body = [
           `🛒 ${namePart || "특가 상품"}`,
-          priceLine ? `🔥 가격: ${priceLine}` : "",
+          priceLine ? `🔥 가격: ${priceLine}\n` : "",
           unitInfo ? `⚖️ ${unitInfo}` : "",
           hook ? `💬 ${hook}` : ""
         ].filter(Boolean).join("\n");
       } else if (s.style === "tip") {
         body = [
           `💡 ${namePart || "특가 상품"}`,
-          priceLine ? `🔥 ${priceLine}에 올라와 있어요.` : "",
+          priceLine ? `🔥 ${priceLine}에 올라와 있어요.\n` : "",
           unitInfo ? `⚖️ ${unitInfo}` : "",
           hook ? `💬 ${hook}` : ""
         ].filter(Boolean).join("\n");
       } else {
         body = [
           `📌 ${namePart || "특가 상품"}`,
-          priceLine ? `🔥 ${priceLine}` : "",
+          priceLine ? `🔥 ${priceLine}\n` : "",
           unitInfo ? `⚖️ ${unitInfo}` : "",
           hook ? `💬 ${hook}` : ""
         ].filter(Boolean).join("\n");
       }
 
-    return [notice, "", body, "", url ? `👉 ${url}` : "(URL이 자동 추출되지 않았습니다)"]  
+      return [notice, "", body, "", url ? `👉 ${url}` : "(URL이 자동 추출되지 않았습니다)"]
         .filter((v, idx, arr) => !(v === "" && arr[idx - 1] === ""))
         .join("\n");
     }
@@ -381,23 +465,47 @@
     }
 
     function resetSlots() {
-    slots = [makeEmptySlot()];
-  if (typeof saveDraft === "function") saveDraft();
-  const outEl = document.getElementById("outputsContainer");
-  if (outEl) {
-    outEl.querySelectorAll(".msg-box").forEach((box) => {
-      box.dataset.manualEdited = "0";
-    });
-  }
-  if (typeof render === "function") render();
-  if (typeof renderOutputs === "function") renderOutputs();
-}
+      slots = [makeEmptySlot()];
+      saveDraft();
+      render();
+    }
 
-    function updateSlot(i, field, val) {
+    function updateSlot(i, field, val, inputEl) {
       const s = slots[i];
-      s[field] = val;
+
+      if (field === "price" || field === "prevPrice") {
+        const formatted = formatCommaInput(val);
+        s[field] = formatted;
+        if (inputEl && inputEl.value !== formatted) {
+          inputEl.value = formatted;
+        }
+      } else if (field === "linkRaw") {
+        const extracted = extractUrl(val);
+        const nextVal = extracted || val;
+        s[field] = nextVal;
+        if (inputEl && extracted && inputEl.value !== extracted) {
+          inputEl.value = extracted;
+        }
+      } else {
+        s[field] = val;
+      }
+
       if (field === "platform" && !s.noticeEdited) s.notice = defaultNotice(val);
       if (field === "notice") s.noticeEdited = true;
+
+      // 상품명/플랫폼/날짜가 바뀌면 지난 가격 자동 표시
+      if (field === "name" || field === "platform" || field === "checkedDate") {
+        const prevRec = findPreviousPrice(s.platform, s.name, s.checkedDate);
+        if (prevRec && prevRec.price > 0) {
+          s.prevPrice = formatCommaInput(prevRec.price);
+          const prevInput = document.getElementById(`prevPrice_${i}`);
+          if (prevInput) prevInput.value = s.prevPrice;
+        }
+      }
+
+      // 상품정보를 수정하면 생성 문구도 즉시 갱신되도록 수동 편집 플래그 해제
+      s.manualEdited = false;
+
       saveDraft();
       if (field === "platform" || field === "memoOption") renderSlots();
       renderOutputs();
@@ -405,6 +513,7 @@
 
     function applyHookExample(i, text) {
       slots[i].hook = text;
+      slots[i].manualEdited = false;
       saveDraft();
       renderSlots();
       renderOutputs();
@@ -415,7 +524,8 @@
       const priceNum = parsePriceNumber(s.price);
       const url = extractUrl(s.linkRaw);
       if (!s.name.trim() && !priceNum) return;
-      priceHistory.unshift({
+
+      upsertHistoryEntry({
         id: `item-${Date.now()}-${Math.floor(Math.random() * 9999)}`,
         date: s.checkedDate || todayStr(),
         platform: normalizePlatform(s.platform),
@@ -426,7 +536,6 @@
         unit: normalizeUnit(s.unit),
         link: url
       });
-      localStorage.setItem(HIST_KEY, JSON.stringify(priceHistory));
     }
 
     function copySlot(i) {
@@ -447,7 +556,7 @@
       const el = document.getElementById("slotsContainer");
       el.innerHTML = slots.map((s, i) => {
         const extracted = extractUrl(s.linkRaw);
-        const hookBtns = HOOK_EXAMPLES.map(h =>
+        const hookBtns = HOOK_EXAMPLES.map((h) =>
           `<button type="button" class="preset-btn" onclick="applyHookExample(${i}, '${esc(h.text)}')">${esc(h.label)}</button>`
         ).join("");
         return `
@@ -463,7 +572,7 @@
             <div class="grid-5">
               <div>
                 <label>쇼핑몰 플랫폼 *</label>
-                <select onchange="updateSlot(${i}, 'platform', this.value)">
+                <select onchange="updateSlot(${i}, 'platform', this.value, this)">
                   <option ${s.platform === "토스" ? "selected" : ""}>토스</option>
                   <option ${s.platform === "쿠팡" ? "selected" : ""}>쿠팡</option>
                   <option ${s.platform === "직접입력" ? "selected" : ""}>직접입력</option>
@@ -471,24 +580,24 @@
               </div>
               <div>
                 <label>상품명 *</label>
-                <input type="text" value="${esc(s.name)}" placeholder="예: 법성포 영광굴비" oninput="updateSlot(${i}, 'name', this.value)" />
+                <input type="text" value="${esc(s.name)}" placeholder="예: 법성포 영광굴비" oninput="updateSlot(${i}, 'name', this.value, this)" />
               </div>
               <div>
                 <label>옵션 / 혜택 메모 (선택)</label>
-                <select onchange="updateSlot(${i}, 'memoOption', this.value)">
+                <select onchange="updateSlot(${i}, 'memoOption', this.value, this)">
                   <option value="🚨최저가!" ${s.memoOption === "🚨최저가!" ? "selected" : ""}>🚨최저가!</option>
                   <option value="⚡선착순특가!" ${s.memoOption === "⚡선착순특가!" ? "selected" : ""}>⚡선착순특가!</option>
                   <option value="직접입력" ${s.memoOption === "직접입력" ? "selected" : ""}>직접입력</option>
                 </select>
                 ${s.memoOption === "직접입력"
-                  ? `<input style="margin-top:6px;" type="text" value="${esc(s.memoCustom)}" placeholder="혜택 메모 직접 입력" oninput="updateSlot(${i}, 'memoCustom', this.value)" />`
+                  ? `<input style="margin-top:6px;" type="text" value="${esc(s.memoCustom)}" placeholder="혜택 메모 직접 입력" oninput="updateSlot(${i}, 'memoCustom', this.value, this)" />`
                   : ""}
               </div>
               <div>
                 <label>총 수량 또는 총 용량 (선택)</label>
                 <div style="display:flex; gap:6px;">
-                  <input type="text" inputmode="decimal" value="${esc(s.qty)}" placeholder="예: 500" oninput="updateSlot(${i}, 'qty', this.value)" />
-                  <select style="width:94px;" onchange="updateSlot(${i}, 'unit', this.value)">
+                  <input type="text" inputmode="decimal" value="${esc(s.qty)}" placeholder="예: 500" oninput="updateSlot(${i}, 'qty', this.value, this)" />
+                  <select style="width:94px;" onchange="updateSlot(${i}, 'unit', this.value, this)">
                     <option ${s.unit === "개" ? "selected" : ""}>개</option>
                     <option ${s.unit === "봉" ? "selected" : ""}>봉</option>
                     <option ${s.unit === "kg" ? "selected" : ""}>kg</option>
@@ -499,32 +608,32 @@
                 </div>
               </div>
               <div>
-                <label>지난 가격 / 정가 (선택)</label>
-                <input type="text" inputmode="numeric" value="${esc(s.prevPrice)}" placeholder="예: 13300" oninput="updateSlot(${i}, 'prevPrice', this.value)" />
+                <label>지난 가격 / 정가 (자동·선택)</label>
+                <input id="prevPrice_${i}" type="text" inputmode="numeric" value="${esc(s.prevPrice)}" placeholder="예: 13,300" oninput="updateSlot(${i}, 'prevPrice', this.value, this)" />
               </div>
             </div>
             <div class="grid-3">
               <div>
                 <label>현재 특가 (원) *</label>
-                <input type="text" inputmode="numeric" value="${esc(s.price)}" placeholder="예: 12000" oninput="updateSlot(${i}, 'price', this.value)" />
+                <input type="text" inputmode="numeric" value="${esc(s.price)}" placeholder="예: 12,000" oninput="updateSlot(${i}, 'price', this.value, this)" />
               </div>
               <div>
                 <label>확인 날짜 *</label>
-                <input type="date" value="${esc(s.checkedDate)}" onchange="updateSlot(${i}, 'checkedDate', this.value)" />
+                <input type="date" value="${esc(s.checkedDate)}" onchange="updateSlot(${i}, 'checkedDate', this.value, this)" />
               </div>
               <div>
-                <label>상품 링크 (URL만 자동 추출)</label>
-                <input type="text" value="${esc(s.linkRaw)}" placeholder="복사한 문구 그대로 붙여넣기" oninput="updateSlot(${i}, 'linkRaw', this.value)" />
+                <label>상품 링크 (URL만 자동 추출·유지)</label>
+                <input type="text" value="${esc(s.linkRaw)}" placeholder="복사한 문구 그대로 붙여넣기" oninput="updateSlot(${i}, 'linkRaw', this.value, this)" />
                 <div class="help-inline">추출된 URL: ${extracted ? esc(extracted) : "없음"}</div>
               </div>
             </div>
             <label>${i + 1}번 한 줄 강조 멘트</label>
-            <input type="text" value="${esc(s.hook)}" placeholder="${i + 1}번 상품에 넣을 한 줄 멘트" oninput="updateSlot(${i}, 'hook', this.value)" />
+            <input type="text" value="${esc(s.hook)}" placeholder="${i + 1}번 상품에 넣을 한 줄 멘트" oninput="updateSlot(${i}, 'hook', this.value, this)" />
             <div class="preset-wrap">${hookBtns}</div>
             <div class="grid-3">
               <div>
                 <label>${i + 1}번 오픈채팅 문구 스타일</label>
-                <select onchange="updateSlot(${i}, 'style', this.value)">
+                <select onchange="updateSlot(${i}, 'style', this.value, this)">
                   <option value="hot" ${s.style === "hot" ? "selected" : ""}>1. 🔥 핫딜 알림 스타일</option>
                   <option value="clean" ${s.style === "clean" ? "selected" : ""}>2. 🛒 깔끔한 가격 공유 스타일</option>
                   <option value="tip" ${s.style === "tip" ? "selected" : ""}>3. 💡 생활 절약 팁 스타일</option>
@@ -532,7 +641,7 @@
               </div>
               <div style="grid-column: span 2;">
                 <label>플랫폼별 안내 문구 (자동 전환·수정 가능)</label>
-                <input type="text" value="${esc(s.notice)}" oninput="updateSlot(${i}, 'notice', this.value)" />
+                <input type="text" value="${esc(s.notice)}" oninput="updateSlot(${i}, 'notice', this.value, this)" />
               </div>
             </div>
           </div>
@@ -541,43 +650,36 @@
     }
 
     function renderOutputs() {
-  const el = document.getElementById("outputsContainer");
-  const editedMap = new Map();
-
-  el.querySelectorAll(".msg-box").forEach((box, idx) => {
-  const s = slots[idx];
-  const hasInput = s && (s.name || s.price || s.url || s.hook);
-  if (box.dataset.manualEdited === "1" && hasInput) {
-    editedMap.set(idx, box.innerText);
-  }
-});
-
-  el.innerHTML = slots.map((s, i) => {
-    const isEdited = editedMap.has(i);
-    const content = isEdited ? esc(editedMap.get(i)) : esc(buildMessage(s));
-    const editedAttr = isEdited ? ' data-manual-edited="1"' : ' data-manual-edited="0"';
-
-    return `
-      <div class="slot-card">
-        <div class="slot-head">
-          <span class="badge">${i + 1}번 상품</span>
-          <button type="button" class="btn btn-amber" onclick="copySlot(${i})">문구 복사 & 이력 저장</button>
+      const el = document.getElementById("outputsContainer");
+      el.innerHTML = slots.map((s, i) => `
+        <div class="slot-card">
+          <div class="slot-head">
+            <span class="badge">${i + 1}번 상품</span>
+            <button type="button" class="btn btn-amber" onclick="copySlot(${i})">문구 복사 & 이력 저장</button>
+          </div>
+          <div class="msg-box" contenteditable="true" spellcheck="false" style="white-space: pre-wrap;">${esc(buildMessage(s))}</div>
         </div>
-        <div class="msg-box" contenteditable="true" spellcheck="false"${editedAttr} style="white-space: pre-wrap;">${content}</div>
-      </div>
-    `;
-  }).join("");
+      `).join("");
 
-  el.querySelectorAll(".msg-box").forEach((box) => {
-    box.addEventListener("input", () => {
-      box.dataset.manualEdited = "1";
-    });
-  });
-}
+      el.querySelectorAll(".msg-box").forEach((box, idx) => {
+        box.addEventListener("input", () => {
+          slots[idx].manualEdited = true;
+        });
+      });
+    }
 
     function setFilterPlatform(plat) {
       filterPlatform = plat;
-      document.querySelectorAll(".pill-btn").forEach(btn => {
+      document.querySelectorAll(".pill-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.plat === plat);
+      });
+      renderHistory();
+    }
+
+    function setStatFilter(plat, status) {
+      filterPlatform = plat;
+      filterStatus = status;
+      document.querySelectorAll(".pill-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.plat === plat);
       });
       renderHistory();
@@ -585,31 +687,32 @@
 
     function groupHistoryByProduct() {
       const map = new Map();
-      priceHistory.forEach(r => {
+      priceHistory.forEach((r) => {
         const platform = normalizePlatform(r.platform);
         const name = (r.name || "상품").trim();
-        const key = r.id ? `id__${r.id}` : `${platform}__${name}`;
+        const date = normalizeDateLabel(r.date, 0);
         const groupKey = `${platform}__${name}`;
         if (!map.has(groupKey)) {
-          map.set(groupKey, { key: groupKey, platform, name, records: [], seenKeys: new Set() });
+          map.set(groupKey, { key: groupKey, platform, name, byDate: new Map() });
         }
-        const g = map.get(groupKey);
-        const dedup = `${r.date}|${parsePriceNumber(r.price)}|${key}`;
-        if (!g.seenKeys.has(dedup)) {
-          g.seenKeys.add(dedup);
-          g.records.push({ ...r, platform, name, price: parsePriceNumber(r.price) });
-        }
+        // 같은 날짜는 최종 1건으로 덮어쓰기
+        map.get(groupKey).byDate.set(date, { ...r, platform, name, date, price: parsePriceNumber(r.price) });
       });
 
       const groups = [];
-      map.forEach(g => {
-        g.records.sort((a, b) => String(a.date).localeCompare(String(b.date)));
-        const latest = g.records[g.records.length - 1];
-        const prev = g.records.length >= 2 ? g.records[g.records.length - 2] : null;
-        g.latest = latest;
-        g.prev = prev;
-        g.diff = prev ? (Number(latest.price) - Number(prev.price)) : 0;
-        groups.push(g);
+      map.forEach((g) => {
+        const records = Array.from(g.byDate.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        const latest = records[records.length - 1];
+        const prev = records.length >= 2 ? records[records.length - 2] : null;
+        groups.push({
+          key: g.key,
+          platform: g.platform,
+          name: g.name,
+          records,
+          latest,
+          prev,
+          diff: prev ? Number(latest.price) - Number(prev.price) : 0
+        });
       });
 
       groups.sort((a, b) => String(b.latest.date).localeCompare(String(a.latest.date)));
@@ -618,7 +721,7 @@
 
     function buildProductSvg(records) {
       const w = 780, h = 155, padX = 56, padY = 34;
-      const prices = records.map(r => Number(r.price) || 0);
+      const prices = records.map((r) => Number(r.price) || 0);
       const minP = Math.min(...prices);
       const maxP = Math.max(...prices);
       const span = maxP - minP;
@@ -636,14 +739,14 @@
       });
 
       const polyline = coords.length > 1
-        ? `<polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="${coords.map(c => `${c.x},${c.y}`).join(" ")}" />`
+        ? `<polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="${coords.map((c) => `${c.x},${c.y}`).join(" ")}" />`
         : "";
 
-      const gridLines = [30, Math.round(h / 2), h - 30].map(gy =>
+      const gridLines = [30, Math.round(h / 2), h - 30].map((gy) =>
         `<line x1="20" y1="${gy}" x2="${w - 20}" y2="${gy}" stroke="#e2e8f0" stroke-dasharray="4 4" stroke-width="1" />`
       ).join("");
 
-      const pointsHtml = coords.map(c => {
+      const pointsHtml = coords.map((c) => {
         const isMin = c.p === minP;
         const dotColor = isMin ? "#15803d" : "#2563eb";
         return `
@@ -666,7 +769,7 @@
       const g = groups[idx];
       if (!g) return;
 
-      priceHistory.unshift({
+      upsertHistoryEntry({
         id: g.latest.id || `item-${Date.now()}`,
         date: dInput.value || todayStr(),
         platform: g.platform,
@@ -677,7 +780,6 @@
         unit: normalizeUnit(g.latest.unit || "개"),
         link: g.latest.link || ""
       });
-      localStorage.setItem(HIST_KEY, JSON.stringify(priceHistory));
       renderHistory();
     }
 
@@ -687,18 +789,26 @@
       if (!g) return;
       if (!confirm(`'${g.name}' 상품의 기록 ${g.records.length}건을 모두 삭제할까요?`)) return;
 
-      priceHistory = priceHistory.filter(r =>
+      priceHistory = priceHistory.filter((r) =>
         !(normalizePlatform(r.platform) === g.platform && (r.name || "상품").trim() === g.name)
       );
       localStorage.setItem(HIST_KEY, JSON.stringify(priceHistory));
       renderHistory();
     }
 
+    function dedupeHistoryNow() {
+      const before = priceHistory.length;
+      priceHistory = dedupeHistoryKeepLast(priceHistory);
+      localStorage.setItem(HIST_KEY, JSON.stringify(priceHistory));
+      renderHistory();
+      alert(`동일 날짜 중복 ${before - priceHistory.length}건을 정리했습니다. (남은 기록 ${priceHistory.length}건)`);
+    }
+
     function removeZeroPriceHistory() {
-      const zeroCount = priceHistory.filter(r => parsePriceNumber(r.price) <= 0).length;
+      const zeroCount = priceHistory.filter((r) => parsePriceNumber(r.price) <= 0).length;
       if (!zeroCount) return alert("정리할 0원 이력이 없습니다.");
       if (!confirm(`가격이 0원인 이력 ${zeroCount}건을 삭제할까요?`)) return;
-      priceHistory = priceHistory.filter(r => parsePriceNumber(r.price) > 0);
+      priceHistory = priceHistory.filter((r) => parsePriceNumber(r.price) > 0);
       localStorage.setItem(HIST_KEY, JSON.stringify(priceHistory));
       renderHistory();
     }
@@ -707,22 +817,24 @@
       const allGroups = groupHistoryByProduct();
       updateHistCount();
 
-      const tossCount = allGroups.filter(g => g.platform === "토스").length;
-      const coupangCount = allGroups.filter(g => g.platform === "쿠팡").length;
-      const downCount = allGroups.filter(g => g.prev && g.diff < 0).length;
-      const upCount = allGroups.filter(g => g.prev && g.diff > 0).length;
+      const tossCount = allGroups.filter((g) => g.platform === "토스").length;
+      const coupangCount = allGroups.filter((g) => g.platform === "쿠팡").length;
+      const downCount = allGroups.filter((g) => g.prev && g.diff < 0).length;
+      const upCount = allGroups.filter((g) => g.prev && g.diff > 0).length;
 
       document.getElementById("statRow").innerHTML = `
-        <span class="stat-chip">전체 ${allGroups.length}개</span>
-        <span class="stat-chip">토스 ${tossCount}개</span>
-        <span class="stat-chip">쿠팡 ${coupangCount}개</span>
-        <span class="stat-chip">가격 하락 ${downCount}개</span>
-        <span class="stat-chip">가격 상승 ${upCount}개</span>
+        <button type="button" class="stat-chip ${filterPlatform === "전체" && filterStatus === "all" ? "active" : ""}" onclick="setStatFilter('전체', 'all')">전체 ${allGroups.length}개</button>
+        <button type="button" class="stat-chip ${filterPlatform === "토스" && filterStatus === "all" ? "active" : ""}" onclick="setStatFilter('토스', 'all')">토스 ${tossCount}개</button>
+        <button type="button" class="stat-chip ${filterPlatform === "쿠팡" && filterStatus === "all" ? "active" : ""}" onclick="setStatFilter('쿠팡', 'all')">쿠팡 ${coupangCount}개</button>
+        <button type="button" class="stat-chip ${filterStatus === "down" ? "active" : ""}" onclick="setStatFilter('전체', 'down')">가격 하락 ${downCount}개</button>
+        <button type="button" class="stat-chip ${filterStatus === "up" ? "active" : ""}" onclick="setStatFilter('전체', 'up')">가격 상승 ${upCount}개</button>
       `;
 
       const q = (document.getElementById("histSearch")?.value || "").trim().toLowerCase();
-      const filtered = allGroups.filter(g => {
+      const filtered = allGroups.filter((g) => {
         if (filterPlatform !== "전체" && g.platform !== filterPlatform) return false;
+        if (filterStatus === "down" && !(g.prev && g.diff < 0)) return false;
+        if (filterStatus === "up" && !(g.prev && g.diff > 0)) return false;
         if (q) {
           const hay = `${g.name} ${g.latest.memo || ""} ${g.platform}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -741,7 +853,7 @@
       list.innerHTML = filtered.map((g, idx) => {
         const latest = g.latest;
         const prev = g.prev;
-        const prices = g.records.map(r => Number(r.price) || 0);
+        const prices = g.records.map((r) => Number(r.price) || 0);
         const minP = Math.min(...prices);
         const maxP = Math.max(...prices);
         const avgP = Math.round(prices.reduce((a, b) => a + b, 0) / prices.length);
@@ -784,7 +896,7 @@
           ? ` · <a href="${esc(latest.link)}" target="_blank" rel="noopener">${esc(g.platform)} 열기</a>`
           : "";
 
-        const historyRows = g.records.slice().reverse().map(r => {
+        const historyRows = g.records.slice().reverse().map((r) => {
           const u = calcUnitInfo(r.price, r.qty, r.unit);
           return `
             <div class="hist-row">
@@ -852,7 +964,7 @@
             </div>
 
             <div class="quick-add">
-              <input id="qp_${idx}" type="text" inputmode="numeric" placeholder="새 현재가 (원)" />
+              <input id="qp_${idx}" type="text" inputmode="numeric" placeholder="새 현재가 (원)" oninput="this.value=formatCommaInput(this.value)" />
               <input id="qd_${idx}" type="date" value="${todayStr()}" />
               <button type="button" class="btn btn-blue" onclick="addQuickPrice(${idx})">새 가격 기록</button>
               <button type="button" class="btn btn-red" onclick="deleteProductGroup(${idx})">상품 삭제</button>
@@ -944,22 +1056,18 @@
     }
 
     function mergeHistory(incoming) {
-      const existingKeys = new Set(
-        priceHistory.map(r => `${r.id || ""}|${r.date}|${normalizePlatform(r.platform)}|${r.name}|${parsePriceNumber(r.price)}`)
-      );
+      const merged = [...priceHistory];
       let added = 0;
-      incoming.forEach(raw => {
+      incoming.forEach((raw) => {
         const normList = normalizeHistoryItem(raw);
         const items = Array.isArray(normList) ? normList : (normList ? [normList] : []);
-        items.forEach(norm => {
-          const key = `${norm.id || ""}|${norm.date}|${norm.platform}|${norm.name}|${norm.price}`;
-          if (!existingKeys.has(key)) {
-            existingKeys.add(key);
-            priceHistory.push(norm);
-            added += 1;
-          }
+        items.forEach((norm) => {
+          merged.push(norm);
+          added += 1;
         });
       });
+      // 동일 날짜는 최종 1건만 유지
+      priceHistory = dedupeHistoryKeepLast(merged);
       localStorage.setItem(HIST_KEY, JSON.stringify(priceHistory));
       return added;
     }
@@ -987,7 +1095,7 @@
           const added = mergeHistory(candidates);
           render();
           document.getElementById("globalToast").textContent =
-            `JSON 복원 완료 (이력 ${added}건 반영, 총 ${priceHistory.length}건)`;
+            `JSON 복원 완료 (입력 ${added}건 처리, 중복 정리 후 총 ${priceHistory.length}건)`;
         } catch (_) {
           alert("올바른 JSON 백업 파일이 아닙니다.");
         } finally {
@@ -1027,11 +1135,11 @@
       const reader = new FileReader();
       reader.onload = () => {
         const text = String(reader.result || "").replace(/^\uFEFF/, "");
-        const lines = text.split(/\r?\n/).filter(l => l.trim());
+        const lines = text.split(/\r?\n/).filter((l) => l.trim());
         if (lines.length < 2) return alert("불러올 CSV 데이터가 없습니다.");
 
-        const headers = parseCsvLine(lines[0]).map(h => h.trim());
-        const idx = (names) => headers.findIndex(h => names.includes(h));
+        const headers = parseCsvLine(lines[0]).map((h) => h.trim());
+        const idx = (names) => headers.findIndex((h) => names.includes(h));
         const iDate = idx(["날짜", "확인날짜", "date"]);
         const iPlat = idx(["플랫폼", "쇼핑몰", "platform"]);
         const iName = idx(["상품명", "제품명", "name"]);
@@ -1041,7 +1149,7 @@
         const iUnit = idx(["단위", "unit"]);
         const iLink = idx(["링크", "URL", "url", "link"]);
 
-        const rows = lines.slice(1).map(line => {
+        const rows = lines.slice(1).map((line) => {
           const cols = parseCsvLine(line);
           return {
             date: iDate >= 0 ? cols[iDate] : todayStr(),
@@ -1058,7 +1166,7 @@
         const added = mergeHistory(rows);
         render();
         document.getElementById("globalToast").textContent =
-          `CSV 불러오기 완료 (${added}건 추가, 총 ${priceHistory.length}건)`;
+          `CSV 불러오기 완료 (입력 ${added}건 처리, 중복 정리 후 총 ${priceHistory.length}건)`;
         e.target.value = "";
       };
       reader.readAsText(file, "utf-8");
@@ -1067,7 +1175,7 @@
     function exportCsv() {
       const rows = [["순번", "날짜", "플랫폼", "상품명", "메모", "현재가", "수량", "단위", "링크"]];
       priceHistory.forEach((r, i) => rows.push([i + 1, displayDateLabel(r.date), normalizePlatform(r.platform), r.name, r.memo || "", parsePriceNumber(r.price), r.qty, normalizeUnit(r.unit), r.link]));
-      const csv = "\uFEFF" + rows.map(row => row.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      const csv = "\uFEFF" + rows.map((row) => row.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
       downloadFile(csv, `특가이력_${todayStr().replace(/-/g, "")}.csv`, "text/csv;charset=utf-8;");
     }
 
@@ -1093,205 +1201,159 @@
 
     loadAll();
   </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-  const SUPABASE_URL = "https://poncaspnycpcikkuqsrg.supabase.co";
-  const SUPABASE_ANON_KEY = "여기에_복사한_API_키_입력";
-  const SYNC_KEY_STORAGE = "if_eto_sync_key_v1";
-  const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  let syncTimer = null;
-  function getSyncKey() {
-    return (localStorage.getItem(SYNC_KEY_STORAGE) || "").trim();
-  }
-  function setSyncKey(key) {
-    localStorage.setItem(SYNC_KEY_STORAGE, key.trim());
-  }
-  function scheduleCloudSave(payloadObj) {
-    const syncKey = getSyncKey();
-    if (!syncKey) return;
-    clearTimeout(syncTimer);
-    syncTimer = setTimeout(async () => {
-      const { error } = await sbClient
-        .from("sync_state")
-        .upsert(
-          { sync_key: syncKey, payload: payloadObj, updated_at: new Date().toISOString() },
-          { onConflict: "sync_key" }
-        );
-      if (error) console.error("클라우드 저장 실패:", error.message);
-    }, 1500);
-  }
-  async function pullCloudState(localUpdatedAtIso, applyPayloadFn) {
-    const syncKey = getSyncKey();
-    if (!syncKey) return;
-    const { data, error } = await sbClient
-      .from("sync_state")
-      .select("payload, updated_at")
-      .eq("sync_key", syncKey)
-      .maybeSingle();
-    if (error || !data) return;
-    if (new Date(data.updated_at).getTime() > (localUpdatedAtIso ? new Date(localUpdatedAtIso).getTime() : 0)) {
-      applyPayloadFn(data.payload, data.updated_at);
-    }
-  }
-</script>
-<!-- Supabase 자동 동기화 (URL·키·동기화 키 입력창·자동 저장/불러오기 통합) -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-  (() => {
-    const SUPABASE_URL = "https://poncaspnycpcikkuqsrg.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_b54Qb2l5HyAMVoKXFq3AGQ_0Bfg_iJu";
-    const SYNC_KEY_STORAGE = "if_eto_sync_key_v1";
-    const SYNC_META_STORAGE = "if_eto_sync_updated_at_v1";
+  <!-- Supabase 자동 동기화 (중복 스크립트 제거·단일 통합) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (() => {
+      const SUPABASE_URL = "https://poncaspnycpcikkuqsrg.supabase.co";
+      const SUPABASE_ANON_KEY = "sb_publishable_b54Qb2l5HyAMVoKXFq3AGQ_0Bfg_iJu";
+      const SYNC_KEY_STORAGE = "if_eto_sync_key_v1";
+      const SYNC_META_STORAGE = "if_eto_sync_updated_at_v1";
+      const IGNORE_KEYS = new Set([SYNC_KEY_STORAGE, SYNC_META_STORAGE]);
 
-    // 동기화에서 제외할 키(설정값 자체)
-    const IGNORE_KEYS = new Set([SYNC_KEY_STORAGE, SYNC_META_STORAGE]);
+      const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      let syncTimer = null;
+      let isApplyingRemote = false;
 
-    const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    let syncTimer = null;
-    let isApplyingRemote = false;
-
-    function getSyncKey() {
-      return (localStorage.getItem(SYNC_KEY_STORAGE) || "").trim();
-    }
-
-    function setSyncKey(key) {
-      localStorage.setItem(SYNC_KEY_STORAGE, key.trim());
-    }
-
-    function collectLocalPayload() {
-      const data = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (!k || IGNORE_KEYS.has(k)) continue;
-        data[k] = localStorage.getItem(k);
-      }
-      return data;
-    }
-
-    function updateStatus(text, isError = false) {
-      const el = document.getElementById("sync-status-text");
-      if (!el) return;
-      el.textContent = text;
-      el.style.color = isError ? "#d32f2f" : "#1565c0";
-    }
-
-    async function pushCloudNow() {
-      const syncKey = getSyncKey();
-      if (!syncKey || isApplyingRemote) return;
-      const nowIso = new Date().toISOString();
-      updateStatus("저장 중...");
-      const { error } = await sbClient
-        .from("sync_state")
-        .upsert(
-          { sync_key: syncKey, payload: collectLocalPayload(), updated_at: nowIso },
-          { onConflict: "sync_key" }
-        );
-      if (error) {
-        updateStatus("저장 오류", true);
-        console.error("클라우드 저장 실패:", error.message);
-      } else {
-        localStorage.setItem(SYNC_META_STORAGE, nowIso);
-        updateStatus("동기화됨");
-      }
-    }
-
-    function scheduleCloudSave() {
-      if (!getSyncKey() || isApplyingRemote) return;
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(pushCloudNow, 1500);
-    }
-
-    async function pullCloudState(force = false) {
-      const syncKey = getSyncKey();
-      if (!syncKey) return;
-      updateStatus("불러오는 중...");
-      const { data, error } = await sbClient
-        .from("sync_state")
-        .select("payload, updated_at")
-        .eq("sync_key", syncKey)
-        .maybeSingle();
-
-      if (error) {
-        updateStatus("연결 오류", true);
-        console.error("클라우드 불러오기 실패:", error.message);
-        return;
-      }
-      if (!data || !data.payload) {
-        updateStatus("새 키(첫 저장 대기)");
-        return;
+      function getSyncKey() {
+        return (localStorage.getItem(SYNC_KEY_STORAGE) || "").trim();
       }
 
-      const remoteTime = new Date(data.updated_at).getTime();
-      const localTime = Number(new Date(localStorage.getItem(SYNC_META_STORAGE) || 0).getTime());
+      function setSyncKey(key) {
+        localStorage.setItem(SYNC_KEY_STORAGE, key.trim());
+      }
 
-      if (force || remoteTime > localTime) {
-        isApplyingRemote = true;
-        try {
-          Object.entries(data.payload).forEach(([k, v]) => {
-            if (!IGNORE_KEYS.has(k) && typeof v === "string") {
-              localStorage.setItem(k, v);
-            }
-          });
-          localStorage.setItem(SYNC_META_STORAGE, data.updated_at);
-          updateStatus("최신 데이터 반영");
-          // 기존 앱 화면을 최신 데이터로 갱신
-          setTimeout(() => location.reload(), 300);
-        } finally {
-          isApplyingRemote = false;
+      function collectLocalPayload() {
+        const data = {};
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k || IGNORE_KEYS.has(k)) continue;
+          data[k] = localStorage.getItem(k);
         }
-      } else {
-        updateStatus("최신 상태");
+        return data;
       }
-    }
 
-    // 기존 앱의 localStorage.setItem / removeItem을 가로채서 자동 저장 트리거
-    const origSetItem = localStorage.setItem.bind(localStorage);
-    const origRemoveItem = localStorage.removeItem.bind(localStorage);
+      function updateStatus(text, isError = false) {
+        const el = document.getElementById("sync-status-text");
+        if (!el) return;
+        el.textContent = text;
+        el.style.color = isError ? "#d32f2f" : "#1565c0";
+      }
 
-    localStorage.setItem = function (key, value) {
-      origSetItem(key, value);
-      if (!IGNORE_KEYS.has(key) && !isApplyingRemote) scheduleCloudSave();
-    };
-    localStorage.removeItem = function (key) {
-      origRemoveItem(key);
-      if (!IGNORE_KEYS.has(key) && !isApplyingRemote) scheduleCloudSave();
-    };
+      async function pushCloudNow() {
+        const syncKey = getSyncKey();
+        if (!syncKey || isApplyingRemote) return;
+        const nowIso = new Date().toISOString();
+        updateStatus("저장 중...");
+        const { error } = await sbClient
+          .from("sync_state")
+          .upsert(
+            { sync_key: syncKey, payload: collectLocalPayload(), updated_at: nowIso },
+            { onConflict: "sync_key" }
+          );
+        if (error) {
+          updateStatus("저장 오류", true);
+          console.error("클라우드 저장 실패:", error.message);
+        } else {
+          localStorage.setItem(SYNC_META_STORAGE, nowIso);
+          updateStatus("동기화됨");
+        }
+      }
 
-    // 화면 우측 하단에 간단한 동기화 키 입력 바 추가
-    function mountSyncBar() {
-      const bar = document.createElement("div");
-      bar.style.cssText =
-        "position:fixed;right:12px;bottom:12px;z-index:9999;background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:8px 10px;box-shadow:0 4px 12px rgba(0,0,0,0.12);font-size:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;";
-      bar.innerHTML = `
-        <strong>동기화 키</strong>
-        <input id="sync-key-input" type="text" placeholder="예: ifeto-98a4-pin77" style="width:130px;padding:4px 6px;border:1px solid #ccc;border-radius:6px;font-size:12px;" value="${getSyncKey()}">
-        <button id="sync-key-save-btn" style="padding:4px 8px;border:none;border-radius:6px;background:#1976d2;color:#fff;cursor:pointer;font-size:12px;">연결</button>
-        <button id="sync-pull-btn" style="padding:4px 8px;border:1px solid #ccc;border-radius:6px;background:#f6f8fa;cursor:pointer;font-size:12px;">가져오기</button>
-        <span id="sync-status-text" style="color:#555;margin-left:2px;">${getSyncKey() ? "대기 중" : "미설정"}</span>
-      `;
-      document.body.appendChild(bar);
+      function scheduleCloudSave() {
+        if (!getSyncKey() || isApplyingRemote) return;
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(pushCloudNow, 1500);
+      }
 
-      document.getElementById("sync-key-save-btn").onclick = () => {
-        const val = document.getElementById("sync-key-input").value.trim();
-        if (!val) return alert("동기화 키(방 코드/PIN)를 입력해 주세요.");
-        setSyncKey(val);
-        pushCloudNow();
+      async function pullCloudState(force = false) {
+        const syncKey = getSyncKey();
+        if (!syncKey) return;
+        updateStatus("불러오는 중...");
+        const { data, error } = await sbClient
+          .from("sync_state")
+          .select("payload, updated_at")
+          .eq("sync_key", syncKey)
+          .maybeSingle();
+
+        if (error) {
+          updateStatus("연결 오류", true);
+          console.error("클라우드 불러오기 실패:", error.message);
+          return;
+        }
+        if (!data || !data.payload) {
+          updateStatus("새 키(첫 저장 대기)");
+          return;
+        }
+
+        const remoteTime = new Date(data.updated_at).getTime();
+        const localTime = Number(new Date(localStorage.getItem(SYNC_META_STORAGE) || 0).getTime());
+
+        if (force || remoteTime > localTime) {
+          isApplyingRemote = true;
+          try {
+            Object.entries(data.payload).forEach(([k, v]) => {
+              if (!IGNORE_KEYS.has(k) && typeof v === "string") {
+                localStorage.setItem(k, v);
+              }
+            });
+            localStorage.setItem(SYNC_META_STORAGE, data.updated_at);
+            updateStatus("최신 데이터 반영");
+            setTimeout(() => location.reload(), 300);
+          } finally {
+            isApplyingRemote = false;
+          }
+        } else {
+          updateStatus("최신 상태");
+        }
+      }
+
+      const origSetItem = localStorage.setItem.bind(localStorage);
+      const origRemoveItem = localStorage.removeItem.bind(localStorage);
+
+      localStorage.setItem = function (key, value) {
+        origSetItem(key, value);
+        if (!IGNORE_KEYS.has(key) && !isApplyingRemote) scheduleCloudSave();
       };
-      document.getElementById("sync-pull-btn").onclick = () => pullCloudState(true);
-    }
+      localStorage.removeItem = function (key) {
+        origRemoveItem(key);
+        if (!IGNORE_KEYS.has(key) && !isApplyingRemote) scheduleCloudSave();
+      };
 
-    window.addEventListener("DOMContentLoaded", () => {
-      mountSyncBar();
-      if (getSyncKey()) pullCloudState(false);
-    });
+      function mountSyncBar() {
+        const bar = document.createElement("div");
+        bar.style.cssText =
+          "position:fixed;right:12px;bottom:12px;z-index:9999;background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:8px 10px;box-shadow:0 4px 12px rgba(0,0,0,0.12);font-size:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;";
+        bar.innerHTML = `
+          <strong>동기화 키</strong>
+          <input id="sync-key-input" type="text" placeholder="예: ifeto-98a4-pin77" style="width:130px;padding:4px 6px;border:1px solid #ccc;border-radius:6px;font-size:12px;" value="${getSyncKey()}">
+          <button id="sync-key-save-btn" style="padding:4px 8px;border:none;border-radius:6px;background:#1976d2;color:#fff;cursor:pointer;font-size:12px;">연결</button>
+          <button id="sync-pull-btn" style="padding:4px 8px;border:1px solid #ccc;border-radius:6px;background:#f6f8fa;cursor:pointer;font-size:12px;">가져오기</button>
+          <span id="sync-status-text" style="color:#555;margin-left:2px;">${getSyncKey() ? "대기 중" : "미설정"}</span>
+        `;
+        document.body.appendChild(bar);
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && getSyncKey()) {
-        pullCloudState(false);
+        document.getElementById("sync-key-save-btn").onclick = () => {
+          const val = document.getElementById("sync-key-input").value.trim();
+          if (!val) return alert("동기화 키(방 코드/PIN)를 입력해 주세요.");
+          setSyncKey(val);
+          pushCloudNow();
+        };
+        document.getElementById("sync-pull-btn").onclick = () => pullCloudState(true);
       }
-    });
-  })();
-</script>
+
+      window.addEventListener("DOMContentLoaded", () => {
+        mountSyncBar();
+        if (getSyncKey()) pullCloudState(false);
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && getSyncKey()) {
+          pullCloudState(false);
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
