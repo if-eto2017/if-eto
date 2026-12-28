@@ -327,11 +327,12 @@
       return { date: found.date, daysAgo: Math.max(0, diffDays), price: parsePriceNumber(found.price) };
     }
 
-    function setSlotChannel(i, channel) {
-      slots[i].channel = channel;
-      slots[i].manualEdited = false;
-      saveDraft();
-      renderOutputs();
+    function setSlotChannel(slotId, channel) {
+     if (!Array.isArray(slots)) return;
+     const slot = slots.find(item => String(item.id) === String(slotId));
+     if (!slot) return;
+     slot.channel = channel;
+     renderOutputs();
     }
 
     function getChannelMessage(s) {
