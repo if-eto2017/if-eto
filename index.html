@@ -101,6 +101,10 @@
       .search-input { width: 100%; }
       .quick-add input[type="text"], .quick-add input[type="date"] { width: 100%; }
     }
+    .ch-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .ch-tab { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+    .ch-tab.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+    .cooldown-badge { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -275,9 +279,67 @@
         notice: defaultNotice("토스"),
         noticeEdited: false,
         manualEdited: false
+        channel: "openchat"
       };
     }
+    const OPENCHAT_ROOM_NAME = "오늘의특가.핫딜.알뜰쇼핑의 모든것";
 
+    function buildThreadsBody(s) {
+      const priceNum = parsePriceNumber(s.price);
+      const prevNum = parsePriceNumber(s.prevPrice);
+      const unitInfo = calcUnitInfo(priceNum, s.qty, s.unit).text;
+      const hook = (s.hook || "").trim();
+      const nameText = (s.name || "특가 상품").trim();
+      const priceText = priceNum > 0
+        ? `${priceNum.toLocaleString()}원${prevNum > priceNum ? ` (이전 ${prevNum.toLocaleString()}원)` : ""}`
+        : "";
+
+      const lines = [
+        nameText,
+        priceText ? `가격 ${priceText}` : "",
+        unitInfo ? `환산 ${unitInfo}` : "",
+        hook || "필요하셨던 분들만 참고해 보세요."
+      ].filter(Boolean);
+
+      return lines.join("\n");
+    }
+
+    function buildThreadsReply(s) {
+      const url = extractUrl(s.linkRaw);
+      const notice = (s.notice || "").trim();
+      return [
+        url ? `👉 ${url}` : "(URL이 자동 추출되지 않았습니다)",
+        `오픈채팅(${OPENCHAT_ROOM_NAME})에도 오늘 특가 올려둬요.`,
+        notice
+      ].filter(Boolean).join("\n\n");
+    }
+
+    function getLastPostedInfo(platform, name, currentDate) {
+      const p = normalizePlatform(platform);
+      const n = String(name || "").trim();
+      if (!n) return null;
+      const cur = currentDate || todayStr();
+      const found = priceHistory
+        .filter((r) => normalizePlatform(r.platform) === p && (r.name || "").trim() === n && r.date <= cur)
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+      if (!found) return null;
+      const diffDays = Math.round((new Date(cur) - new Date(found.date)) / 86400000);
+      return { date: found.date, daysAgo: Math.max(0, diffDays), price: parsePriceNumber(found.price) };
+    }
+
+    function setSlotChannel(i, channel) {
+      slots[i].channel = channel;
+      slots[i].manualEdited = false;
+      saveDraft();
+      renderOutputs();
+    }
+
+    function getChannelMessage(s) {
+      const ch = s.channel || "openchat";
+      if (ch === "threads_body") return buildThreadsBody(s);
+      if (ch === "threads_reply") return buildThreadsReply(s);
+      return buildMessage(s);
+    }
     function extractUrl(raw) {
       const m = String(raw || "").match(/https?:\/\/[^\s<>"']+/i);
       return m ? m[0].replace(/[),.;]+$/, "") : "";
