@@ -17,7 +17,7 @@
       <input
         id="searchInput"
         type="search"
-        placeholder="상품명, 번호, 키워드(쿠팡/토스)로 찾기"
+        placeholder="상품명, 키워드(쿠팡/토스)로 찾기"
         class="w-full rounded-full bg-white border border-[#E6D4CC] px-4 py-2.5 text-sm text-[#2C241E] placeholder-[#9D8E83] focus:outline-none focus:border-[#C45A3B]"
       />
     </div>
@@ -260,8 +260,7 @@
       return `
         <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="group flex flex-col rounded-2xl bg-white border border-[#EDE0D8] overflow-hidden hover:border-[#C45A3B] hover:-translate-y-0.5 transition shadow-sm">
           <div class="relative aspect-square bg-[#F5EFEA] flex items-center justify-center overflow-hidden">
-            <span class="absolute top-2.5 left-2.5 rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-[#6E6056]">#${item.id}</span>
-            <span class="absolute top-2.5 right-2.5 rounded-md px-2 py-0.5 text-[10px] font-bold ${platformBadgeClass}">${item.platform}</span>
+          <span class="absolute top-2.5 right-2.5 rounded-md px-2 py-0.5 text-[10px] font-bold ${platformBadgeClass}">${item.platform}</span>
             ${mediaHtml}
           </div>
           <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
