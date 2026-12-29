@@ -418,11 +418,7 @@ function triggerShopSync() {
     loadProductsFromSupabase();
   } else if (typeof renderAll === 'function') {
     renderAll();
-  }
-}
-}
-
-setInterval(triggerShopSync, 30000);
+  setInterval(triggerShopSync, 30000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) triggerShopSync();
 });
