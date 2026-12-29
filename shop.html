@@ -45,10 +45,10 @@
         </div>
         <span id="allCount" class="text-xs text-[#8A7B70]">0개</span>
       </div>
-      <div id="allGrid" class="grid grid-cols-3 lg:grid-cols-6 gap-2">
+      <div id="allGrid" class="grid grid-cols-3 lg:grid-cols-6 gap-2"></div>
     </section>
 
-   <section class="pt-2">
+    <section class="pt-2">
       <a
         href="https://open.kakao.com/o/pb87Lp0i"
         target="_blank"
@@ -83,7 +83,7 @@
     const CATEGORIES = ['전체', '요즘 눈여겨본 특가', '살림·주방', '먹거리·장보기', '캠핑·야외', '애옹씨네'];
     const HIDDEN_UNITS = new Set(['개', '마리', '포', '팩', '봉', '병', '캔', '롤', 'EA', 'ea']);
 
-    const SAMPLE_PRODUCTS = [ ];
+    const SAMPLE_PRODUCTS = [];
 
     let PRODUCTS = [...SAMPLE_PRODUCTS];
     let activeCategory = '전체';
@@ -219,11 +219,10 @@
         const payload = deepParseJson(row?.payload);
         const mapped = mapDraftToProducts(payload?.deal_gen_v6_draft);
         if (mapped.length > 0) {
-      PRODUCTS = typeof mergeProductsWithArchive === 'function'
-       ? mergeProductsWithArchive(mapped)
-       : mapped;
-     renderAll();
-}
+          PRODUCTS = typeof mergeProductsWithArchive === 'function'
+            ? mergeProductsWithArchive(mapped)
+            : mapped;
+          renderAll();
         }
       } catch (err) {
         console.warn('Supabase 불러오기 실패:', err);
@@ -261,7 +260,7 @@
       return `
         <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="group flex flex-col rounded-2xl bg-white border border-[#EDE0D8] overflow-hidden hover:border-[#C45A3B] hover:-translate-y-0.5 transition shadow-sm">
           <div class="relative aspect-square bg-[#F5EFEA] flex items-center justify-center overflow-hidden">
-          <span class="absolute top-2.5 right-2.5 rounded-md px-2 py-0.5 text-[10px] font-bold ${platformBadgeClass}">${item.platform}</span>
+            <span class="absolute top-2.5 right-2.5 rounded-md px-2 py-0.5 text-[10px] font-bold ${platformBadgeClass}">${item.platform}</span>
             ${mediaHtml}
           </div>
           <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
@@ -290,69 +289,69 @@
 
     const ARCHIVE_STORAGE_KEY = 'samshidakki_shop_archive_v1';
 
-function normalizeUrlForKey(url) {
-  if (!url) return '';
-  const clean = String(url).split('?')[0].trim().toLowerCase();
-  if (!clean || clean.includes('open.kakao.com')) return '';
-  return clean;
-}
+    function normalizeUrlForKey(url) {
+      if (!url) return '';
+      const clean = String(url).split('?')[0].trim().toLowerCase();
+      if (!clean || clean.includes('open.kakao.com')) return '';
+      return clean;
+    }
 
-function makeProductKey(item) {
-  const platform = String(item.platform || '').trim().toLowerCase();
-  const cleanUrl = normalizeUrlForKey(item.url);
-  if (cleanUrl) return `${platform}::${cleanUrl}`;
-  const cleanTitle = String(item.title || '').replace(/\s+/g, ' ').trim().toLowerCase();
-  return `${platform}::${cleanTitle}`;
-}
+    function makeProductKey(item) {
+      const platform = String(item.platform || '').trim().toLowerCase();
+      const cleanUrl = normalizeUrlForKey(item.url);
+      if (cleanUrl) return `${platform}::${cleanUrl}`;
+      const cleanTitle = String(item.title || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      return `${platform}::${cleanTitle}`;
+    }
 
-function loadSavedArchive() {
-  try {
-    const raw = localStorage.getItem(ARCHIVE_STORAGE_KEY);
-    const parsed = JSON.parse(raw || '[]');
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    return [];
-  }
-}
+    function loadSavedArchive() {
+      try {
+        const raw = localStorage.getItem(ARCHIVE_STORAGE_KEY);
+        const parsed = JSON.parse(raw || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
 
-function saveArchive(list) {
-  try {
-    localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(list));
-  } catch (e) {}
-}
+    function saveArchive(list) {
+      try {
+        localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
 
-function mergeProductsWithArchive(incomingList) {
-  const archive = loadSavedArchive();
-  const map = new Map();
+    function mergeProductsWithArchive(incomingList) {
+      const archive = loadSavedArchive();
+      const map = new Map();
 
-  for (const oldItem of archive) {
-    const key = makeProductKey(oldItem);
-    if (!key || key === '::') continue;
-    map.set(key, oldItem);
-  }
+      for (const oldItem of archive) {
+        const key = makeProductKey(oldItem);
+        if (!key || key === '::') continue;
+        map.set(key, oldItem);
+      }
 
-  const now = Date.now();
-  (incomingList || []).forEach((item, idx) => {
-    const key = makeProductKey(item);
-    if (!key || key === '::') return;
-    const prev = map.get(key);
-    map.set(key, {
-      ...prev,
-      ...item,
-      image: item.image || (prev && prev.image) || '',
-      updatedAt: now - idx,
-    });
-  });
+      const now = Date.now();
+      (incomingList || []).forEach((item, idx) => {
+        const key = makeProductKey(item);
+        if (!key || key === '::') return;
+        const prev = map.get(key);
+        map.set(key, {
+          ...prev,
+          ...item,
+          image: item.image || (prev && prev.image) || '',
+          updatedAt: now - idx,
+        });
+      });
 
-  const merged = Array.from(map.values()).sort(
-    (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
-  );
-  saveArchive(merged);
-  return merged;
-}
- 
+      const merged = Array.from(map.values()).sort(
+        (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
+      );
+      saveArchive(merged);
+      return merged;
+    }
+
     function renderAll() {
-      PRODUCTS = mergeProductsWithArchive(PRODUCTS); 
+      PRODUCTS = mergeProductsWithArchive(PRODUCTS);
       renderCategories();
       const featuredList = PRODUCTS.filter((p) => p.featured);
       const featuredSection = document.getElementById('featuredSection');
@@ -395,15 +394,16 @@ function mergeProductsWithArchive(incomingList) {
     }
 
     function resolveCategory(item) {
-  const raw = String(item.category || '').trim();
-  const title = String(item.title || '');
-  if (/고양이|사료|모래|간식|묘|애옹/i.test(title)) return '애옹씨네';
-  if (/초코칩|너비아니|삼겹살|볶음밥|생수|과자|냉동|닭가슴살|식품|먹거리/i.test(title)) {
-    return '먹거리·장보기';
-  }
-  if (raw && raw !== '전체' && raw !== '요즘 눈여겨본 특가') return raw;
-  return '살림·주방';
-}
+      const raw = String(item.category || '').trim();
+      const title = String(item.title || '');
+      if (/고양이|사료|모래|간식|묘|애옹/i.test(title)) return '애옹씨네';
+      if (/초코칩|너비아니|삼겹살|볶음밥|생수|과자|냉동|닭가슴살|식품|먹거리/i.test(title)) {
+        return '먹거리·장보기';
+      }
+      if (raw && raw !== '전체' && raw !== '요즘 눈여겨본 특가') return raw;
+      return '살림·주방';
+    }
+
     document.getElementById('searchInput').addEventListener('input', (e) => {
       searchQuery = e.target.value;
       renderAll();
@@ -414,18 +414,22 @@ function mergeProductsWithArchive(incomingList) {
       await loadProductsFromSupabase();
     }
     init();
- // --- 자동 연동(30초 주기 + 탭 복귀 시) ---
-function triggerShopSync() {
-  if (document.hidden) return;
-  if (typeof loadProductsFromSupabase === 'function') {
-    loadProductsFromSupabase();
-  } else if (typeof renderAll === 'function') {
-    renderAll();
-  setInterval(triggerShopSync, 30000);
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) triggerShopSync();
-});
-window.addEventListener('focus', triggerShopSync);
+
+    // --- 자동 연동(30초 주기 + 탭 복귀 시) ---
+    function triggerShopSync() {
+      if (document.hidden) return;
+      if (typeof loadProductsFromSupabase === 'function') {
+        loadProductsFromSupabase();
+      } else if (typeof renderAll === 'function') {
+        renderAll();
+      }
+    }
+
+    setInterval(triggerShopSync, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) triggerShopSync();
+    });
+    window.addEventListener('focus', triggerShopSync);
   </script>
 </body>
 </html>
