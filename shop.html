@@ -219,8 +219,11 @@
         const payload = deepParseJson(row?.payload);
         const mapped = mapDraftToProducts(payload?.deal_gen_v6_draft);
         if (mapped.length > 0) {
-          PRODUCTS = mapped;
-          renderAll();
+      PRODUCTS = typeof mergeProductsWithArchive === 'function'
+       ? mergeProductsWithArchive(mapped)
+       : mapped;
+     renderAll();
+}
         }
       } catch (err) {
         console.warn('Supabase 불러오기 실패:', err);
