@@ -411,6 +411,22 @@ function mergeProductsWithArchive(incomingList) {
       await loadProductsFromSupabase();
     }
     init();
+ // --- 자동 연동(30초 주기 + 탭 복귀 시) ---
+function triggerShopSync() {
+  if (document.hidden) return;
+  if (typeof loadProductsFromSupabase === 'function') {
+    loadProductsFromSupabase();
+  } else if (typeof renderAll === 'function') {
+    renderAll();
+  }
+}
+}
+
+setInterval(triggerShopSync, 30000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) triggerShopSync();
+});
+window.addEventListener('focus', triggerShopSync);
   </script>
 </body>
 </html>
