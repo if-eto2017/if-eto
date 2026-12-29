@@ -9,7 +9,7 @@
 </head>
 <body class="min-h-screen bg-[#FBF0EC] text-[#2C241E] flex flex-col">
   <header class="max-w-6xl w-full mx-auto px-4 pt-8 pb-5 text-center space-y-2">
-    <p class="text-xs font-semibold tracking-wide text-[#C45A3B]">삼시다끼 · @if_eto2017</p>
+    <p class="text-xs font-semibold tracking-wide text-[#C45A3B]">삼시다끼 · @if_eto2017</p>catalogGrid
     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#2C241E]">알뜰편집샵</h1>
     <p class="text-xs sm:text-sm text-[#7A6B60]">알림 없이 편할 때 쓱 둘러보는 살림·특가 선반</p>
 
@@ -293,12 +293,12 @@
 
     function renderAll() {
       renderCategories();
-      const featuredList = PRODUCTS.filter((p) => p.featured).slice(0, 4);
+      const featuredList = PRODUCTS.filter((p) => p.featured);
       const featuredSection = document.getElementById('featuredSection');
       const showFeatured = activeCategory === '전체' && !searchQuery.trim();
       featuredSection.classList.toggle('hidden', !showFeatured);
       document.getElementById('featuredCount').textContent = `${featuredList.length}개`;
-      document.getElementById('featuredGrid').innerHTML = featuredList.map(createCardHtml).join('');
+      document.getElementById('featured-grid').innerHTML = featuredList.map(createCardHtml).join('');
 
       const filtered = getFilteredProducts();
       const allGrid = document.getElementById('allGrid');
