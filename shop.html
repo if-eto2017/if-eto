@@ -103,22 +103,21 @@
     </p>
   </footer>
 
-  <script>
-    // =========================================================================
-    // Supabase sync_state 연동 설정
-    // =========================================================================
+<script>
     const SUPABASE_URL = 'https://poncaspnycpcikkuqsrg.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBvbmNhc3BueWNwY2lra3Vxc3JnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3NTMwODEsImV4cCI6MjExMzMyOTA4MX0.TBBjIifi1bPN2RimnVCi07__4AcX2Mvk4rUepj8S3pg';
+    const SUPABASE_ANON_KEY = 'sb_publishable_b54Qb2l5HyAMVoKXFjq3AGQ_0Bfg_iJu';
     const TABLE_NAME = 'sync_state';
     const SYNC_KEY = 'zkfqnfla1@@';
+    const OPEN_CHAT_URL = 'https://open.kakao.com/o/pb87Lp0i';
 
     const CATEGORIES = ['전체', '요즘 눈여겨본 특가', '살림·주방', '먹거리·장보기', '캠핑·야외', '애옹씨네'];
+    const HIDDEN_UNITS = new Set(['개', '마리', '포', '팩', '봉', '병', '캔', '롤', 'EA', 'ea']);
 
     const SAMPLE_PRODUCTS = [
-      { id: 24, title: '동원샘물 무라벨 생수 2L × 24병', price: 14790, unit: '100ml당 31원', platform: '쿠팡', category: '먹거리·장보기', featured: true, badge: '단가 굿', emoji: '💧', image: '', url: 'https://open.kakao.com/o/pb87Lp0i' },
-      { id: 23, title: '저당 닭가슴살 간장계란 볶음밥 200g × 20팩', price: 28800, unit: '팩당 1,440원', platform: '토스', category: '먹거리·장보기', featured: true, badge: '오늘만', emoji: '🍙', image: '', url: 'https://open.kakao.com/o/pb87Lp0i' },
-      { id: 22, title: '3겹 데코 롤화장지 30m × 30롤', price: 12900, unit: '롤당 430원', platform: '쿠팡', category: '살림·주방', featured: true, badge: '단가 굿', emoji: '🧻', image: '', url: 'https://open.kakao.com/o/pb87Lp0i' },
-      { id: 21, title: '고양이 벤토나이트 무향 모래 10kg × 2포', price: 21900, unit: 'kg당 1,095원', platform: '쿠팡', category: '애옹씨네', featured: true, badge: '단가 굿', emoji: '🐾', image: '', url: 'https://open.kakao.com/o/pb87Lp0i' }
+      { id: 24, title: '동원샘물 무라벨 생수 2L × 24병', price: 14790, unit: '100ml당 31원', platform: '쿠팡', category: '먹거리·장보기', featured: true, badge: '단가 굿', emoji: '💧', image: '', url: OPEN_CHAT_URL },
+      { id: 23, title: '저당 닭가슴살 간장계란 볶음밥 200g × 20팩', price: 28800, unit: '팩당 1,440원', platform: '토스', category: '먹거리·장보기', featured: true, badge: '오늘만', emoji: '🍙', image: '', url: OPEN_CHAT_URL },
+      { id: 22, title: '3겹 데코 롤화장지 30m × 30롤', price: 12900, unit: '롤당 430원', platform: '쿠팡', category: '살림·주방', featured: true, badge: '단가 굿', emoji: '🧻', image: '', url: OPEN_CHAT_URL },
+      { id: 21, title: '고양이 벤토나이트 무향 모래 10kg × 2포', price: 21900, unit: 'kg당 1,095원', platform: '쿠팡', category: '애옹씨네', featured: true, badge: '단가 굿', emoji: '🐾', image: '', url: OPEN_CHAT_URL }
     ];
 
     let PRODUCTS = [...SAMPLE_PRODUCTS];
@@ -130,7 +129,6 @@
       return Number.isFinite(n) && n > 0 ? n.toLocaleString('ko-KR') + '원' : '가격 확인';
     }
 
-    // 이중/다중 이스케이프된 JSON 문자열까지 안전하게 파싱
     function deepParseJson(value, maxDepth = 4) {
       let current = value;
       for (let i = 0; i < maxDepth; i++) {
@@ -146,6 +144,20 @@
       return current;
     }
 
+    function extractUrl(item) {
+      const candidates = [
+        item.linkRaw, item.rawLink, item.url, item.link,
+        item.shareUrl, item.share_url, item.coupangUrl, item.coupangLink,
+        item.tossUrl, item.tossLink
+      ];
+      for (const c of candidates) {
+        if (typeof c !== 'string') continue;
+        const match = c.match(/https?:\/\/[^\s"'<>]+/i);
+        if (match) return match[0].replace(/[),.;]+$/, '');
+      }
+      return OPEN_CHAT_URL;
+    }
+
     function detectPlatform(rawPlatform, url = '', name = '') {
       const text = `${rawPlatform || ''} ${url || ''} ${name || ''}`.toLowerCase();
       if (text.includes('토스') || text.includes('toss')) return '토스';
@@ -157,27 +169,35 @@
       if (CATEGORIES.includes(explicit) && explicit !== '전체') return explicit;
       const t = `${explicit} ${title}`.toLowerCase();
       if (t.includes('고양이') || t.includes('묘') || t.includes('모래') || t.includes('애옹')) return '애옹씨네';
-      if (t.includes('캠핑') || t.includes('화로') || t.includes('랜턴') || t.includes('버너') || t.includes('야외')) return '캠핑·야외';
-      if (t.includes('생수') || t.includes('볶음밥') || t.includes('닭가슴살') || t.includes('젤리') || t.includes('식품') || t.includes('간식') || t.includes('먹거리')) return '먹거리·장보기';
+      if (
+        t.includes('캠핑') || t.includes('화로') || t.includes('랜턴') || t.includes('버너') ||
+        t.includes('야외') || t.includes('바라클라바') || t.includes('방한') || t.includes('모자') ||
+        t.includes('장갑') || t.includes('넥워머') || t.includes('핫팩')
+      ) return '캠핑·야외';
+      if (
+        t.includes('굴비') || t.includes('조기') || t.includes('생선') || t.includes('수산') ||
+        t.includes('생수') || t.includes('볶음밥') || t.includes('닭가슴살') || t.includes('젤리') ||
+        t.includes('식품') || t.includes('간식') || t.includes('먹거리') || t.includes('고기')
+      ) return '먹거리·장보기';
       return '살림·주방';
     }
 
-    function extractUrl(item) {
-      const candidates = [item.url, item.link, item.shareUrl, item.share_url, item.coupangUrl, item.tossUrl];
-      for (const c of candidates) {
-        if (typeof c === 'string' && /^https?:\/\//i.test(c.trim())) {
-          return c.trim();
-        }
-      }
-      return 'https://open.kakao.com/o/pb87Lp0i';
+    function detectEmoji(title, platform) {
+      const t = String(title || '').toLowerCase();
+      if (t.includes('바라클라바') || t.includes('방한') || t.includes('모자') || t.includes('기모')) return '🧣';
+      if (t.includes('립밤') || t.includes('로션') || t.includes('크림') || t.includes('바세린')) return '💄';
+      if (t.includes('굴비') || t.includes('생선') || t.includes('조기')) return '🐟';
+      if (t.includes('고양이') || t.includes('묘') || t.includes('모래')) return '🐾';
+      return platform === '토스' ? '⚡' : '🛒';
     }
 
     function buildUnitText(item) {
-      if (item.unit && String(item.unit).trim()) return String(item.unit).trim();
-      const qty = item.qty ? String(item.qty).trim() : '';
-      const unitPrice = item.unitPrice || item.unit_price || '';
-      if (unitPrice) return String(unitPrice).trim();
-      if (qty) return qty;
+      const unitPrice = String(item.unitPrice || item.unit_price || '').trim();
+      if (unitPrice) return unitPrice;
+      const rawUnit = String(item.unit || '').trim();
+      if (rawUnit && !HIDDEN_UNITS.has(rawUnit)) return rawUnit;
+      const qty = String(item.qty || '').trim();
+      if (qty && !HIDDEN_UNITS.has(qty)) return qty;
       return '';
     }
 
@@ -191,17 +211,15 @@
       for (let i = 0; i < list.length; i++) {
         const item = list[i];
         if (!item || typeof item !== 'object') continue;
-
         const title = String(item.name || item.title || item.productName || '').trim();
         if (!title) continue;
-
         const numericPrice = Number(String(item.price ?? '').replace(/[^0-9.-]/g, '')) || 0;
-        const platform = detectPlatform(item.platform, extractUrl(item), title);
+        const url = extractUrl(item);
+        const platform = detectPlatform(item.platform, url, title);
         const category = detectCategory(item, title);
         const memo = String(item.memoCustom || item.memo || item.memoOption || '').trim();
         const badge = memo || (platform === '토스' ? '오늘만' : '단가 굿');
-        const url = extractUrl(item);
-        const emoji = item.emoji || (platform === '토스' ? '⚡' : '🛒');
+        const emoji = item.emoji || detectEmoji(title, platform);
 
         mapped.push({
           id: item.id ?? (list.length - i),
@@ -221,9 +239,7 @@
     }
 
     async function loadProductsFromSupabase() {
-      if (!SUPABASE_URL || !SUPABASE_ANON_KEY || typeof window.supabase === 'undefined') {
-        return;
-      }
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY || typeof window.supabase === 'undefined') return;
       try {
         const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const { data, error } = await client
@@ -231,17 +247,10 @@
           .select('payload')
           .eq('sync_key', SYNC_KEY)
           .limit(1);
-
-        if (error) {
-          console.warn('Supabase 조회 오류:', error.message);
-          return;
-        }
-
+        if (error) return;
         const row = Array.isArray(data) ? data[0] : data;
         const payload = deepParseJson(row?.payload);
-        const rawDraft = payload?.deal_gen_v6_draft;
-        const mapped = mapDraftToProducts(rawDraft);
-
+        const mapped = mapDraftToProducts(payload?.deal_gen_v6_draft);
         if (mapped.length > 0) {
           PRODUCTS = mapped;
           renderAll();
@@ -256,20 +265,11 @@
       bar.innerHTML = CATEGORIES.map((cat) => {
         const active = cat === activeCategory;
         return `
-          <button
-            type="button"
-            data-cat="${cat}"
-            class="cat-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition ${
-              active
-                ? 'bg-[#2C241E] text-white shadow-sm'
-                : 'bg-white/85 text-[#5E5248] border border-[#E6D4CC] hover:border-[#C45A3B]'
-            }"
-          >
-            ${cat}
-          </button>
+          <button type="button" data-cat="${cat}" class="cat-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition ${
+            active ? 'bg-[#2C241E] text-white shadow-sm' : 'bg-white/85 text-[#5E5248] border border-[#E6D4CC] hover:border-[#C45A3B]'
+          }">${cat}</button>
         `;
       }).join('');
-
       bar.querySelectorAll('.cat-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeCategory = btn.dataset.cat;
@@ -279,41 +279,31 @@
     }
 
     function createCardHtml(item) {
-      const platformBadgeClass =
-        item.platform === '토스'
-          ? 'bg-[#EBF3FF] text-[#1B64DA]'
-          : 'bg-[#FFF0E8] text-[#C45A3B]';
-
+      const platformBadgeClass = item.platform === '토스'
+        ? 'bg-[#EBF3FF] text-[#1B64DA]'
+        : 'bg-[#FFF0E8] text-[#C45A3B]';
       const mediaHtml = item.image
         ? `<img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover" loading="lazy" />`
         : `<span class="text-4xl select-none">${item.emoji || '🛍️'}</span>`;
+      const isFallbackLink = item.url === OPEN_CHAT_URL;
+      const linkLabel = isFallbackLink ? '오픈채팅 보기 →' : `${item.platform} 바로가기 →`;
 
       return `
-        <a
-          href="${item.url}"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="group flex flex-col rounded-2xl bg-white border border-[#EDE0D8] overflow-hidden hover:border-[#C45A3B] hover:-translate-y-0.5 transition shadow-sm"
-        >
+        <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="group flex flex-col rounded-2xl bg-white border border-[#EDE0D8] overflow-hidden hover:border-[#C45A3B] hover:-translate-y-0.5 transition shadow-sm">
           <div class="relative aspect-square bg-[#F5EFEA] flex items-center justify-center overflow-hidden">
-            <span class="absolute top-2.5 left-2.5 rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-[#6E6056]">
-              #${item.id}
-            </span>
-            <span class="absolute top-2.5 right-2.5 rounded-md px-2 py-0.5 text-[10px] font-bold ${platformBadgeClass}">
-              ${item.platform}
-            </span>
+            <span class="absolute top-2.5 left-2.5 rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-[#6E6056]">#${item.id}</span>
+            <span class="absolute top-2.5 right-2.5 rounded-md px-2 py-0.5 text-[10px] font-bold ${platformBadgeClass}">${item.platform}</span>
             ${mediaHtml}
           </div>
           <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
-            <h3 class="text-xs sm:text-sm font-semibold text-[#2C241E] line-clamp-2 leading-snug group-hover:text-[#C45A3B] transition">
-              ${item.title}
-            </h3>
-            <div class="space-y-1">
+            <h3 class="text-xs sm:text-sm font-semibold text-[#2C241E] line-clamp-2 leading-snug group-hover:text-[#C45A3B] transition">${item.title}</h3>
+            <div class="space-y-1.5">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm sm:text-base font-extrabold text-[#2C241E]">${formatPrice(item.price)}</span>
                 ${item.badge ? `<span class="rounded bg-[#FDF1EC] px-1.5 py-0.5 text-[10px] font-bold text-[#C45A3B]">${item.badge}</span>` : ''}
               </div>
               ${item.unit ? `<p class="text-[11px] text-[#8A7B70] truncate">${item.unit}</p>` : ''}
+              <p class="text-[11px] font-semibold ${isFallbackLink ? 'text-[#8A7B70]' : 'text-[#C45A3B]'}">${linkLabel}</p>
             </div>
           </div>
         </a>
@@ -323,20 +313,15 @@
     function getFilteredProducts() {
       const q = searchQuery.trim().toLowerCase();
       return PRODUCTS.filter((item) => {
-        const catMatch =
-          activeCategory === '전체' ||
-          activeCategory === '요즘 눈여겨본 특가' ||
-          item.category === activeCategory;
+        const catMatch = activeCategory === '전체' || activeCategory === '요즘 눈여겨본 특가' || item.category === activeCategory;
         if (!catMatch) return false;
         if (!q) return true;
-        const hay = `${item.id} ${item.title} ${item.platform} ${item.category} ${item.unit} ${item.badge}`.toLowerCase();
-        return hay.includes(q);
+        return `${item.id} ${item.title} ${item.platform} ${item.category} ${item.unit} ${item.badge}`.toLowerCase().includes(q);
       });
     }
 
     function renderAll() {
       renderCategories();
-
       const featuredList = PRODUCTS.filter((p) => p.featured).slice(0, 4);
       const featuredSection = document.getElementById('featuredSection');
       const showFeatured = activeCategory === '전체' && !searchQuery.trim();
@@ -345,12 +330,36 @@
       document.getElementById('featuredGrid').innerHTML = featuredList.map(createCardHtml).join('');
 
       const filtered = getFilteredProducts();
-      document.getElementById('allSectionTitle').textContent =
-        activeCategory === '전체' ? '카테고리별 모아보기' : activeCategory;
+      const allGrid = document.getElementById('allGrid');
+      document.getElementById('allSectionTitle').textContent = activeCategory === '전체' ? '카테고리별 모아보기' : activeCategory;
       document.getElementById('allCount').textContent = `${filtered.length}개`;
-      document.getElementById('allGrid').innerHTML = filtered.length
-        ? filtered.map(createCardHtml).join('')
-        : `<div class="col-span-full text-center py-12 text-sm text-[#8A7B70]">조건에 맞는 상품이 없어요.</div>`;
+
+      if (!filtered.length) {
+        allGrid.className = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5';
+        allGrid.innerHTML = `<div class="col-span-full text-center py-12 text-sm text-[#8A7B70]">조건에 맞는 상품이 없어요.</div>`;
+        return;
+      }
+
+      if (activeCategory === '전체' && !searchQuery.trim()) {
+        allGrid.className = 'space-y-8';
+        const groupOrder = CATEGORIES.filter((c) => c !== '전체' && c !== '요즘 눈여겨본 특가');
+        allGrid.innerHTML = groupOrder.map((cat) => {
+          const items = filtered.filter((item) => item.category === cat);
+          if (!items.length) return '';
+          return `
+            <div class="space-y-3">
+              <div class="flex items-baseline justify-between border-b border-[#E6D4CC] pb-1.5">
+                <h3 class="text-sm sm:text-base font-bold text-[#2C241E]">${cat}</h3>
+                <span class="text-xs text-[#8A7B70]">${items.length}개</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">${items.map(createCardHtml).join('')}</div>
+            </div>
+          `;
+        }).filter(Boolean).join('');
+      } else {
+        allGrid.className = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5';
+        allGrid.innerHTML = filtered.map(createCardHtml).join('');
+      }
     }
 
     document.getElementById('searchInput').addEventListener('input', (e) => {
@@ -362,7 +371,6 @@
       renderAll();
       await loadProductsFromSupabase();
     }
-
     init();
   </script>
 </body>
