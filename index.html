@@ -282,6 +282,7 @@
         price: "",
         checkedDate: todayStr(),
         linkRaw: "",
+        image: "",
         hook: "",
         style: "hot",
         notice: defaultNotice("토스"),
@@ -755,6 +756,8 @@ function pickNextQueuedSlot() {
                 <div class="help-inline">추출된 URL: ${extracted ? esc(extracted) : "없음"}</div>
               </div>
             </div>
+            <label>상품 이미지 주소 (선택 · 사진 우클릭 → 이미지 주소 복사)</label>
+            <input type="text" value="${esc(s.image || "")}" placeholder="https://... (비워두면 이모티콘으로 표시)" oninput="updateSlot(${i}, 'image', this.value, this)" />  
             <label>${i + 1}번 한 줄 강조 멘트</label>
             <input type="text" value="${esc(s.hook)}" placeholder="${i + 1}번 상품에 넣을 한 줄 멘트" oninput="updateSlot(${i}, 'hook', this.value, this)" />
             <div class="preset-wrap">${hookBtns}</div>
