@@ -373,7 +373,7 @@ function mergeProductsWithArchive(incomingList) {
         allGrid.className = 'space-y-8';
         const groupOrder = CATEGORIES.filter((c) => c !== '전체' && c !== '요즘 눈여겨본 특가');
         allGrid.innerHTML = groupOrder.map((cat) => {
-          const items = filtered.filter((item) => item.category === cat);
+          const items = filtered.filter((item) => resolveCategory(item) === cat);
           if (!items.length) return '';
           return `
             <div class="space-y-3">
@@ -381,16 +381,26 @@ function mergeProductsWithArchive(incomingList) {
                 <h3 class="text-sm sm:text-base font-bold text-[#2C241E]">${cat}</h3>
                 <span class="text-xs text-[#8A7B70]">${items.length}개</span>
               </div>
-              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">${items.map(createCardHtml).join('')}</div>
+              <div class="grid grid-cols-3 lg:grid-cols-6 gap-2">${items.map(createCardHtml).join('')}</div>
             </div>
           `;
         }).filter(Boolean).join('');
       } else {
-        allGrid.className = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5';
+        allGrid.className = 'grid grid-cols-3 lg:grid-cols-6 gap-2';
         allGrid.innerHTML = filtered.map(createCardHtml).join('');
       }
     }
 
+    function resolveCategory(item) {
+  const raw = String(item.category || '').trim();
+  const title = String(item.title || '');
+  if (/고양이|사료|모래|간식|묘|애옹/i.test(title)) return '애옹씨네';
+  if (/초코칩|너비아니|삼겹살|볶음밥|생수|과자|냉동|닭가슴살|식품|먹거리/i.test(title)) {
+    return '먹거리·장보기';
+  }
+  if (raw && raw !== '전체' && raw !== '요즘 눈여겨본 특가') return raw;
+  return '살림·주방';
+}
     document.getElementById('searchInput').addEventListener('input', (e) => {
       searchQuery = e.target.value;
       renderAll();
