@@ -7,67 +7,67 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="min-h-screen bg-[#FBF0EC] text-[#2C241E] flex flex-col">
-  <header class="max-w-6xl w-full mx-auto px-4 pt-8 pb-5 text-center space-y-2">
-    <p class="text-xs font-semibold tracking-wide text-[#C45A3B]">삼시다끼 · @if_eto2017</p>
-    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#2C241E]">알뜰편집샵</h1>
-    <p class="text-xs sm:text-sm text-[#7A6B60]">알림 없이 편할 때 쓱 둘러보는 살림·특가 선반</p>
+<body class="min-h-screen bg-[#FBF0EC] text-[#2C241E] flex flex-col text-[12px] sm:text-[13px]">
+  <header class="max-w-6xl w-full mx-auto px-3 sm:px-4 pt-5 pb-3 text-center space-y-1.5">
+    <p class="text-[10px] font-semibold tracking-wide text-[#C45A3B]">삼시다끼 · @if_eto2017</p>
+    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-[#2C241E]">알뜰편집샵</h1>
+    <p class="text-[11px] text-[#7A6B60]">알림 없이 편할 때 쓱 둘러보는 살림·특가 선반</p>
 
-    <div class="max-w-xl mx-auto pt-3">
+    <div class="max-w-md mx-auto pt-1.5">
       <input
         id="searchInput"
         type="search"
         placeholder="상품명, 키워드(쿠팡/토스)로 찾기"
-        class="w-full rounded-full bg-white border border-[#E6D4CC] px-4 py-2.5 text-sm text-[#2C241E] placeholder-[#9D8E83] focus:outline-none focus:border-[#C45A3B]"
+        class="w-full rounded-full bg-white border border-[#E6D4CC] px-3.5 py-1.5 text-[11px] sm:text-xs text-[#2C241E] placeholder-[#9D8E83] focus:outline-none focus:border-[#C45A3B]"
       />
     </div>
 
-    <nav id="categoryBar" class="flex flex-wrap items-center justify-center gap-2 pt-3" aria-label="카테고리 필터"></nav>
+    <nav id="categoryBar" class="flex flex-wrap items-center justify-center gap-1.5 pt-2" aria-label="카테고리 필터"></nav>
   </header>
 
-  <main class="max-w-6xl w-full mx-auto px-4 pb-10 space-y-9 flex-1">
-    <section id="featuredSection" class="space-y-3">
+  <main class="max-w-6xl w-full mx-auto px-3 sm:px-4 pb-8 space-y-6 flex-1">
+    <section id="featuredSection" class="space-y-2">
       <div class="flex items-baseline justify-between">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-[#2C241E]">요즘 눈여겨본 특가</h2>
-          <p class="text-xs text-[#8A7B70]">가격·구성이 괜찮아 잠시 꺼내둔 선반이에요</p>
+          <h2 class="text-xs sm:text-sm font-bold text-[#2C241E]">요즘 눈여겨본 특가</h2>
+          <p class="text-[10px] text-[#8A7B70]">가격·구성이 괜찮아 잠시 꺼내둔 선반이에요</p>
         </div>
-        <span id="featuredCount" class="text-xs text-[#8A7B70]">0개</span>
+        <span id="featuredCount" class="text-[10px] text-[#8A7B70]">0개</span>
       </div>
-      <div id="featured-grid" class="grid grid-cols-3 lg:grid-cols-6 gap-2"></div>
+      <div id="featured-grid" class="grid grid-cols-2 lg:grid-cols-6 gap-2"></div>
     </section>
 
-    <section class="space-y-4">
+    <section class="space-y-3">
       <div class="flex items-baseline justify-between">
         <div>
-          <h2 id="allSectionTitle" class="text-base sm:text-lg font-bold text-[#2C241E]">카테고리별 모아보기</h2>
-          <p class="text-xs text-[#8A7B70]">카드를 누르면 해당 상품 페이지로 바로 이동해요</p>
+          <h2 id="allSectionTitle" class="text-xs sm:text-sm font-bold text-[#2C241E]">카테고리별 모아보기</h2>
+          <p class="text-[10px] text-[#8A7B70]">카드를 누르면 해당 상품 페이지로 바로 이동해요</p>
         </div>
-        <span id="allCount" class="text-xs text-[#8A7B70]">0개</span>
+        <span id="allCount" class="text-[10px] text-[#8A7B70]">0개</span>
       </div>
-      <div id="allGrid" class="grid grid-cols-3 lg:grid-cols-6 gap-2"></div>
+      <div id="allGrid" class="grid grid-cols-2 lg:grid-cols-6 gap-2"></div>
     </section>
 
-    <section class="pt-2">
+    <section class="pt-1">
       <a
         href="https://open.kakao.com/o/pb87Lp0i"
         target="_blank"
         rel="noopener noreferrer"
-        class="flex items-center justify-between gap-3 px-5 py-3 rounded-2xl bg-[#F3EFE8] border border-[#E5DDD2] hover:bg-[#ECE5DA] transition"
+        class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#F3EFE8] border border-[#E5DDD2] hover:bg-[#ECE5DA] transition"
       >
-        <div class="flex flex-col sm:flex-row sm:items-center sm:gap-2.5 min-w-0">
-          <span class="text-[11px] font-bold tracking-wider text-[#E07A5F] shrink-0">OPEN CHAT</span>
-          <span class="text-sm font-bold text-[#3D352E] truncate">오늘의특가.핫딜.알뜰쇼핑의 모든것</span>
-          <span class="text-xs text-[#7A6F66] hidden md:inline">· 알림 끄고 편할 때 쓱 보러 오세요</span>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:gap-2 min-w-0">
+          <span class="text-[10px] font-bold tracking-wider text-[#E07A5F] shrink-0">OPEN CHAT</span>
+          <span class="text-xs font-bold text-[#3D352E] truncate">오늘의특가.핫딜.알뜰쇼핑의 모든것</span>
+          <span class="text-[11px] text-[#7A6F66] hidden md:inline">· 알림 끄고 편할 때 쓱 보러 오세요</span>
         </div>
-        <span class="shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full bg-[#3D352E] text-white">
+        <span class="shrink-0 text-[11px] font-semibold px-3 py-1 rounded-full bg-[#3D352E] text-white">
           들어가기 →
         </span>
       </a>
     </section>
   </main>
 
-  <footer class="max-w-6xl w-full mx-auto px-4 py-6 text-center text-[11px] text-[#8A7B70] space-y-1 border-t border-[#EADBD2]">
+  <footer class="max-w-6xl w-full mx-auto px-4 py-4 text-center text-[10px] text-[#8A7B70] space-y-0.5 border-t border-[#EADBD2]">
     <p class="font-semibold text-[#6E6056]">삼시다끼 알뜰편집샵 @if_eto2017</p>
     <p>이 페이지의 상품 링크는 쿠팡 파트너스 및 토스쇼핑 쉐어링크 활동의 일환으로, 구매 시 일정액의 수수료를 제공받으며 구매자 결제 가격은 동일합니다.</p>
     <p>가격·재고는 작성 시점 기준이며 결제 전 각 판매처 상세 페이지에서 다시 확인해 주세요.</p>
@@ -80,7 +80,7 @@
     const SYNC_KEY = 'zkfqnfla1@@';
     const OPEN_CHAT_URL = 'https://open.kakao.com/o/pb87Lp0i';
 
-    const CATEGORIES = ['전체', '요즘 눈여겨본 특가', '살림·주방', '먹거리·장보기', '캠핑·야외', '애옹씨네'];
+    const CATEGORIES = ['전체', '핫딜', '생활·리빙·식품', '화장품', '건강식품', '캠핑·야외', '애옹씨네'];
     const HIDDEN_UNITS = new Set(['개', '마리', '포', '팩', '봉', '병', '캔', '롤', 'EA', 'ea']);
 
     const SAMPLE_PRODUCTS = [];
@@ -88,6 +88,15 @@
     let PRODUCTS = [...SAMPLE_PRODUCTS];
     let activeCategory = '전체';
     let searchQuery = '';
+    let supabaseClient = null;
+
+    function getSupabaseClient() {
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY || typeof window.supabase === 'undefined') return null;
+      if (!supabaseClient) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+      return supabaseClient;
+    }
 
     function formatPrice(num) {
       const n = Number(String(num ?? '').replace(/[^0-9.-]/g, ''));
@@ -129,29 +138,39 @@
       return '쿠팡';
     }
 
+    function mapCategoryName(raw) {
+      const v = String(raw || '').trim();
+      if (!v || v === '전체') return '생활·리빙·식품';
+      if (v === '요즘 눈여겨본 특가') return '핫딜';
+      if (v === '살림·주방' || v === '먹거리·장보기' || v === '생활·주방용품' || v === '먹거리') return '생활·리빙·식품';
+      if (v === '뷰티') return '화장품';
+      if (CATEGORIES.includes(v)) return v;
+      return '';
+    }
+
     function detectCategory(item, title) {
-      const explicit = String(item.category || item.cat || '').trim();
-      if (CATEGORIES.includes(explicit) && explicit !== '전체') return explicit;
-      const t = `${explicit} ${title}`.toLowerCase();
+      const mappedExplicit = mapCategoryName(item.category || item.cat || '');
+      if (mappedExplicit) return mappedExplicit;
+      const t = `${item.category || ''} ${title}`.toLowerCase();
       if (t.includes('고양이') || t.includes('묘') || t.includes('모래') || t.includes('애옹')) return '애옹씨네';
       if (
         t.includes('캠핑') || t.includes('화로') || t.includes('랜턴') || t.includes('버너') ||
         t.includes('야외') || t.includes('바라클라바') || t.includes('방한') || t.includes('모자') ||
         t.includes('장갑') || t.includes('넥워머') || t.includes('핫팩')
       ) return '캠핑·야외';
-      if (
-        t.includes('굴비') || t.includes('조기') || t.includes('생선') || t.includes('수산') ||
-        t.includes('생수') || t.includes('볶음밥') || t.includes('닭가슴살') || t.includes('젤리') ||
-        t.includes('식품') || t.includes('간식') || t.includes('먹거리') || t.includes('고기') ||
-        t.includes('과일') || t.includes('라면') || t.includes('김치')
-      ) return '먹거리·장보기';
-      return '살림·주방';
+      if (t.includes('비타민') || t.includes('오메가') || t.includes('유산균') || t.includes('영양제') || t.includes('홍삼')) {
+        return '건강식품';
+      }
+      if (t.includes('립밤') || t.includes('로션') || t.includes('크림') || t.includes('틴트') || t.includes('앰플') || t.includes('선세럼')) {
+        return '화장품';
+      }
+      return '생활·리빙·식품';
     }
 
     function detectEmoji(title, platform) {
       const t = String(title || '').toLowerCase();
       if (t.includes('바라클라바') || t.includes('방한') || t.includes('모자') || t.includes('기모')) return '🧣';
-      if (t.includes('립밤') || t.includes('로션') || t.includes('크림') || t.includes('바세린')) return '💄';
+      if (t.includes('립밤') || t.includes('로션') || t.includes('크림') || t.includes('틴트')) return '💄';
       if (t.includes('굴비') || t.includes('생선') || t.includes('조기')) return '🐟';
       if (t.includes('고양이') || t.includes('묘') || t.includes('모래')) return '🐾';
       return platform === '토스' ? '⚡' : '🛒';
@@ -175,7 +194,8 @@
       for (let i = 0; i < list.length; i++) {
         const item = list[i];
         if (!item || typeof item !== 'object') continue;
-        const title = String(item.name || item.title || item.productName || '').trim();
+        const rawTitle = String(item.name || item.title || item.productName || '').trim();
+        const title = /^https?:\/\//i.test(rawTitle) ? '추천 특가 상품' : rawTitle;
         if (!title) continue;
         const numericPrice = Number(String(item.price ?? '').replace(/[^0-9.-]/g, '')) || 0;
         const url = extractUrl(item);
@@ -192,7 +212,7 @@
           unit: buildUnitText(item),
           platform,
           category,
-          featured: i < 4,
+          featured: i < 6,
           badge,
           emoji,
           image: typeof item.image === 'string' ? item.image : '',
@@ -203,9 +223,9 @@
     }
 
     async function loadProductsFromSupabase() {
-      if (!SUPABASE_URL || !SUPABASE_ANON_KEY || typeof window.supabase === 'undefined') return;
+      const client = getSupabaseClient();
+      if (!client) return;
       try {
-        const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const { data, error } = await client
           .from(TABLE_NAME)
           .select('payload')
@@ -234,7 +254,7 @@
       bar.innerHTML = CATEGORIES.map((cat) => {
         const active = cat === activeCategory;
         return `
-          <button type="button" data-cat="${cat}" class="cat-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition ${
+          <button type="button" data-cat="${cat}" class="cat-btn px-2.5 py-1 rounded-full text-[11px] font-medium transition ${
             active ? 'bg-[#2C241E] text-white shadow-sm' : 'bg-white/85 text-[#5E5248] border border-[#E6D4CC] hover:border-[#C45A3B]'
           }">${cat}</button>
         `;
@@ -253,24 +273,25 @@
         : 'bg-[#FFF0E8] text-[#C45A3B]';
       const mediaHtml = item.image
         ? `<img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover" loading="lazy" />`
-        : `<span class="text-4xl select-none">${item.emoji || '🛍️'}</span>`;
+        : `<span class="text-2xl select-none">${item.emoji || '🛍️'}</span>`;
       const isFallbackLink = item.url === OPEN_CHAT_URL;
-      const linkLabel = isFallbackLink ? '오픈채팅 보기 →' : `${item.platform} 바로가기 →`;
+      const linkLabel = isFallbackLink ? '오픈채팅 →' : `${item.platform} 바로가기 →`;
+      const safeTitle = /^https?:\/\//i.test(String(item.title || '')) ? '추천 특가 상품' : item.title;
 
       return `
-        <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="group flex flex-col rounded-2xl bg-white border border-[#EDE0D8] overflow-hidden hover:border-[#C45A3B] hover:-translate-y-0.5 transition shadow-sm">
-          <div class="relative aspect-square bg-[#F5EFEA] flex items-center justify-center overflow-hidden">
-            <span class="absolute top-2.5 right-2.5 rounded-md px-2 py-0.5 text-[10px] font-bold ${platformBadgeClass}">${item.platform}</span>
+        <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="group flex flex-col rounded-xl bg-white border border-[#EDE0D8] overflow-hidden hover:border-[#C45A3B] hover:-translate-y-0.5 transition shadow-sm">
+          <div class="relative aspect-[2/1] bg-[#F5EFEA] flex items-center justify-center overflow-hidden">
+            <span class="absolute top-1.5 right-1.5 rounded px-1.5 py-0.5 text-[9px] font-bold leading-none whitespace-nowrap ${platformBadgeClass}">${item.platform}</span>
             ${mediaHtml}
           </div>
-          <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
-            <h3 class="text-xs sm:text-sm font-semibold text-[#2C241E] line-clamp-2 leading-snug group-hover:text-[#C45A3B] transition">${item.title}</h3>
-            <div class="space-y-1.5">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-sm sm:text-base font-extrabold text-[#2C241E]">${formatPrice(item.price)}</span>
-                ${item.badge ? `<span class="rounded bg-[#FDF1EC] px-1.5 py-0.5 text-[10px] font-bold text-[#C45A3B]">${item.badge}</span>` : ''}
+          <div class="p-2 sm:p-2.5 flex-1 flex flex-col justify-between gap-1.5">
+            <h3 class="text-[11px] font-semibold text-[#2C241E] line-clamp-2 leading-tight group-hover:text-[#C45A3B] transition">${safeTitle}</h3>
+            <div class="space-y-1">
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="text-[11px] sm:text-xs font-extrabold text-[#2C241E] whitespace-nowrap">${formatPrice(item.price)}</span>
+                ${item.badge ? `<span class="rounded bg-[#FDF1EC] px-1 py-0.5 text-[9px] font-bold text-[#C45A3B] leading-none whitespace-nowrap">${item.badge}</span>` : ''}
               </div>
-              <p class="text-[11px] font-semibold ${isFallbackLink ? 'text-[#8A7B70]' : 'text-[#C45A3B]'}">${linkLabel}</p>
+              <p class="text-[10px] font-semibold leading-none whitespace-nowrap ${isFallbackLink ? 'text-[#8A7B70]' : 'text-[#C45A3B]'}">${linkLabel}</p>
             </div>
           </div>
         </a>
@@ -280,10 +301,11 @@
     function getFilteredProducts() {
       const q = searchQuery.trim().toLowerCase();
       return PRODUCTS.filter((item) => {
-        const catMatch = activeCategory === '전체' || activeCategory === '요즘 눈여겨본 특가' || item.category === activeCategory;
+        const resolved = resolveCategory(item);
+        const catMatch = activeCategory === '전체' || activeCategory === '핫딜' || resolved === activeCategory;
         if (!catMatch) return false;
         if (!q) return true;
-        return `${item.id} ${item.title} ${item.platform} ${item.category} ${item.unit} ${item.badge}`.toLowerCase().includes(q);
+        return `${item.id} ${item.title} ${item.platform} ${resolved} ${item.unit} ${item.badge}`.toLowerCase().includes(q);
       });
     }
 
@@ -353,7 +375,7 @@
     function renderAll() {
       PRODUCTS = mergeProductsWithArchive(PRODUCTS);
       renderCategories();
-      const featuredList = PRODUCTS.filter((p) => p.featured);
+      const featuredList = PRODUCTS.filter((p) => p.featured).slice(0, 6);
       const featuredSection = document.getElementById('featuredSection');
       const showFeatured = activeCategory === '전체' && !searchQuery.trim();
       featuredSection.classList.toggle('hidden', !showFeatured);
@@ -366,42 +388,42 @@
       document.getElementById('allCount').textContent = `${filtered.length}개`;
 
       if (!filtered.length) {
-        allGrid.className = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5';
-        allGrid.innerHTML = `<div class="col-span-full text-center py-12 text-sm text-[#8A7B70]">조건에 맞는 상품이 없어요.</div>`;
+        allGrid.className = 'grid grid-cols-2 lg:grid-cols-6 gap-2';
+        allGrid.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-[#8A7B70]">조건에 맞는 상품이 없어요.</div>`;
         return;
       }
 
       if (activeCategory === '전체' && !searchQuery.trim()) {
-        allGrid.className = 'space-y-8';
-        const groupOrder = CATEGORIES.filter((c) => c !== '전체' && c !== '요즘 눈여겨본 특가');
+        allGrid.className = 'space-y-6';
+        const groupOrder = CATEGORIES.filter((c) => c !== '전체');
         allGrid.innerHTML = groupOrder.map((cat) => {
           const items = filtered.filter((item) => resolveCategory(item) === cat);
           if (!items.length) return '';
           return `
-            <div class="space-y-3">
-              <div class="flex items-baseline justify-between border-b border-[#E6D4CC] pb-1.5">
-                <h3 class="text-sm sm:text-base font-bold text-[#2C241E]">${cat}</h3>
-                <span class="text-xs text-[#8A7B70]">${items.length}개</span>
+            <div class="space-y-2">
+              <div class="flex items-baseline justify-between border-b border-[#E6D4CC] pb-1">
+                <h3 class="text-xs sm:text-sm font-bold text-[#2C241E]">${cat}</h3>
+                <span class="text-[10px] text-[#8A7B70]">${items.length}개</span>
               </div>
-              <div class="grid grid-cols-3 lg:grid-cols-6 gap-2">${items.map(createCardHtml).join('')}</div>
+              <div class="grid grid-cols-2 lg:grid-cols-6 gap-2">${items.map(createCardHtml).join('')}</div>
             </div>
           `;
         }).filter(Boolean).join('');
       } else {
-        allGrid.className = 'grid grid-cols-3 lg:grid-cols-6 gap-2';
+        allGrid.className = 'grid grid-cols-2 lg:grid-cols-6 gap-2';
         allGrid.innerHTML = filtered.map(createCardHtml).join('');
       }
     }
 
     function resolveCategory(item) {
-      const raw = String(item.category || '').trim();
+      const mapped = mapCategoryName(item.category);
+      if (mapped) return mapped;
       const title = String(item.title || '');
       if (/고양이|사료|모래|간식|묘|애옹/i.test(title)) return '애옹씨네';
-      if (/초코칩|너비아니|삼겹살|볶음밥|생수|과자|냉동|닭가슴살|식품|먹거리/i.test(title)) {
-        return '먹거리·장보기';
-      }
-      if (raw && raw !== '전체' && raw !== '요즘 눈여겨본 특가') return raw;
-      return '살림·주방';
+      if (/캠핑|화로|랜턴|버너|방한|핫팩/i.test(title)) return '캠핑·야외';
+      if (/비타민|오메가|유산균|영양제|홍삼/i.test(title)) return '건강식품';
+      if (/립밤|로션|크림|틴트|앰플|선세럼/i.test(title)) return '화장품';
+      return '생활·리빙·식품';
     }
 
     document.getElementById('searchInput').addEventListener('input', (e) => {
