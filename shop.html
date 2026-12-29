@@ -6,54 +6,30 @@
   <title>삼시다끼 알뜰편집샵</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    body {
-      font-family: 'Noto Sans KR', sans-serif;
-      background-color: #FBF0EC;
-      color: #3D352E;
-    }
-    .brand-title {
-      font-family: 'Noto Sans KR', sans-serif;
-      font-weight: 600;
-      letter-spacing: -0.03em;
-    }
-    .hide-scrollbar::-webkit-scrollbar { display: none; }
-    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
 </head>
-<body class="min-h-screen flex flex-col">
-  <header class="pt-8 pb-5 px-4 text-center">
-    <p class="text-[11px] font-semibold tracking-widest text-[#C45A3B] mb-1">삼시다끼 · @if_eto2017</p>
-    <h1 class="brand-title text-3xl sm:text-4xl text-[#2C241E]">알뜰편집샵</h1>
-    <p class="text-xs sm:text-sm text-[#7D6E63] mt-1.5">알림 없이 편할 때 쓱 둘러보는 살림·특가 선반</p>
+<body class="min-h-screen bg-[#FAF3EE] text-[#2C241E] flex flex-col">
+  <header class="max-w-6xl w-full mx-auto px-4 pt-8 pb-5 text-center space-y-2">
+    <p class="text-xs font-semibold tracking-wide text-[#C45A3B]">삼시다끼 · @if_eto2017</p>
+    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#2C241E]">알뜰편집샵</h1>
+    <p class="text-xs sm:text-sm text-[#7A6B60]">알림 없이 편할 때 쓱 둘러보는 살림·특가 선반</p>
 
-    <div class="max-w-md mx-auto mt-5">
-      <div class="relative">
-        <input
-          id="searchInput"
-          type="text"
-          placeholder="상품명, 번호, 키워드(쿠팡/토스)로 찾기"
-          class="w-full rounded-full bg-white/95 border border-[#EBD8D0] px-4 py-2.5 text-sm text-[#2C241E] placeholder-[#A89A90] focus:outline-none focus:border-[#C45A3B] shadow-sm"
-        />
-      </div>
+    <div class="max-w-xl mx-auto pt-3">
+      <input
+        id="searchInput"
+        type="search"
+        placeholder="상품명, 번호, 키워드(쿠팡/토스)로 찾기"
+        class="w-full rounded-full bg-white border border-[#E6D4CC] px-4 py-2.5 text-sm text-[#2C241E] placeholder-[#9D8E83] focus:outline-none focus:border-[#C45A3B]"
+      />
     </div>
 
-    <nav id="categoryBar" class="flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap max-w-2xl mx-auto mt-4">
-      <!-- JS 렌더링 -->
-    </nav>
+    <nav id="categoryBar" class="flex flex-wrap items-center justify-center gap-2 pt-3" aria-label="카테고리 필터"></nav>
   </header>
 
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 pb-12 space-y-10">
+  <main class="max-w-6xl w-full mx-auto px-4 pb-10 space-y-9 flex-1">
     <section id="featuredSection" class="space-y-3">
       <div class="flex items-baseline justify-between">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-[#2C241E] flex items-center gap-1.5">
-            <span class="inline-block w-1.5 h-4 rounded-full bg-[#C45A3B]"></span>
-            요즘 눈여겨본 특가
-          </h2>
+          <h2 class="text-base sm:text-lg font-bold text-[#2C241E]">요즘 눈여겨본 특가</h2>
           <p class="text-xs text-[#8A7B70]">가격·구성이 괜찮아 잠시 꺼내둔 선반이에요</p>
         </div>
         <span id="featuredCount" class="text-xs text-[#8A7B70]">0개</span>
@@ -61,7 +37,7 @@
       <div id="featuredGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5"></div>
     </section>
 
-    <section class="space-y-3">
+    <section class="space-y-4">
       <div class="flex items-baseline justify-between">
         <div>
           <h2 id="allSectionTitle" class="text-base sm:text-lg font-bold text-[#2C241E]">카테고리별 모아보기</h2>
@@ -69,41 +45,32 @@
         </div>
         <span id="allCount" class="text-xs text-[#8A7B70]">0개</span>
       </div>
-      <div id="allGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5"></div>
+      <div id="allGrid" class="space-y-8"></div>
     </section>
 
-    <section class="max-w-4xl mx-auto pt-2">
+    <section class="rounded-2xl bg-white border border-[#EDE0D8] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <p class="text-[11px] font-bold tracking-wider text-[#C45A3B]">OPEN CHAT</p>
+        <p class="text-sm sm:text-base font-bold text-[#2C241E]">오늘의특가.핫딜.알뜰쇼핑의 모든것 · 알림 끄고 편할 때 쓱 보러 오세요</p>
+      </div>
       <a
         href="https://open.kakao.com/o/pb87Lp0i"
         target="_blank"
         rel="noopener noreferrer"
-        class="flex items-center justify-between gap-4 rounded-2xl bg-white/90 border border-[#EAD7CE] px-5 py-4 hover:border-[#C45A3B] transition shadow-sm"
+        class="inline-flex items-center justify-center rounded-xl bg-[#2C241E] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#C45A3B] transition shrink-0"
       >
-        <div class="min-w-0">
-          <p class="text-[11px] font-bold tracking-wider text-[#C45A3B]">OPEN CHAT</p>
-          <p class="text-sm sm:text-base font-bold text-[#2C241E] truncate">
-            오늘의특가.핫딜.알뜰쇼핑의 모든것
-            <span class="font-normal text-xs text-[#8A7B70] ml-1.5">· 알림 끄고 편할 때 쓱 보러 오세요</span>
-          </p>
-        </div>
-        <span class="shrink-0 rounded-full bg-[#2C241E] text-white text-xs font-semibold px-3.5 py-2">
-          들어가기 →
-        </span>
+        들어가기 →
       </a>
     </section>
   </main>
 
-  <footer class="border-t border-[#EAD7CE]/80 py-6 px-4 text-center space-y-1.5">
-    <p class="text-xs font-semibold text-[#5E5248]">삼시다끼 알뜰편집샵 @if_eto2017</p>
-    <p class="text-[11px] text-[#8A7B70]">
-      이 페이지의 상품 링크는 쿠팡 파트너스 및 토스쇼핑 쉐어링크 활동의 일환으로, 구매 시 일정액의 수수료를 제공받으며 구매자 결제 가격은 동일합니다.
-    </p>
-    <p class="text-[11px] text-[#A89B8E]">
-      가격·재고는 작성 시점 기준이며 결제 전 각 판매처 상세 페이지에서 다시 확인해 주세요.
-    </p>
+  <footer class="max-w-6xl w-full mx-auto px-4 py-6 text-center text-[11px] text-[#8A7B70] space-y-1 border-t border-[#EADBD2]">
+    <p class="font-semibold text-[#6E6056]">삼시다끼 알뜰편집샵 @if_eto2017</p>
+    <p>이 페이지의 상품 링크는 쿠팡 파트너스 및 토스쇼핑 쉐어링크 활동의 일환으로, 구매 시 일정액의 수수료를 제공받으며 구매자 결제 가격은 동일합니다.</p>
+    <p>가격·재고는 작성 시점 기준이며 결제 전 각 판매처 상세 페이지에서 다시 확인해 주세요.</p>
   </footer>
 
-<script>
+  <script>
     const SUPABASE_URL = 'https://poncaspnycpcikkuqsrg.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_b54Qb2l5HyAMVoKXFjq3AGQ_0Bfg_iJu';
     const TABLE_NAME = 'sync_state';
@@ -177,7 +144,8 @@
       if (
         t.includes('굴비') || t.includes('조기') || t.includes('생선') || t.includes('수산') ||
         t.includes('생수') || t.includes('볶음밥') || t.includes('닭가슴살') || t.includes('젤리') ||
-        t.includes('식품') || t.includes('간식') || t.includes('먹거리') || t.includes('고기')
+        t.includes('식품') || t.includes('간식') || t.includes('먹거리') || t.includes('고기') ||
+        t.includes('과일') || t.includes('라면') || t.includes('김치')
       ) return '먹거리·장보기';
       return '살림·주방';
     }
@@ -247,7 +215,10 @@
           .select('payload')
           .eq('sync_key', SYNC_KEY)
           .limit(1);
-        if (error) return;
+        if (error) {
+          console.warn('Supabase 조회 오류:', error);
+          return;
+        }
         const row = Array.isArray(data) ? data[0] : data;
         const payload = deepParseJson(row?.payload);
         const mapped = mapDraftToProducts(payload?.deal_gen_v6_draft);
