@@ -163,9 +163,7 @@
       const unitPrice = String(item.unitPrice || item.unit_price || '').trim();
       if (unitPrice) return unitPrice;
       const rawUnit = String(item.unit || '').trim();
-      if (rawUnit && !HIDDEN_UNITS.has(rawUnit)) return rawUnit;
-      const qty = String(item.qty || '').trim();
-      if (qty && !HIDDEN_UNITS.has(qty)) return qty;
+      if (rawUnit && !HIDDEN_UNITS.has(rawUnit) && !/^\d+(\.\d+)?$/.test(rawUnit)) return rawUnit;
       return '';
     }
 
