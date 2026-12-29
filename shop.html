@@ -354,6 +354,7 @@ function mergeProductsWithArchive(incomingList) {
 }
  
     function renderAll() {
+      PRODUCTS = mergeProductsWithArchive(PRODUCTS); 
       renderCategories();
       const featuredList = PRODUCTS.filter((p) => p.featured);
       const featuredSection = document.getElementById('featuredSection');
