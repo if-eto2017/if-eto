@@ -290,6 +290,69 @@
       });
     }
 
+    const ARCHIVE_STORAGE_KEY = 'samshidakki_shop_archive_v1';
+
+function normalizeUrlForKey(url) {
+  if (!url) return '';
+  const clean = String(url).split('?')[0].trim().toLowerCase();
+  if (!clean || clean.includes('open.kakao.com')) return '';
+  return clean;
+}
+
+function makeProductKey(item) {
+  const platform = String(item.platform || '').trim().toLowerCase();
+  const cleanUrl = normalizeUrlForKey(item.url);
+  if (cleanUrl) return `${platform}::${cleanUrl}`;
+  const cleanTitle = String(item.title || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return `${platform}::${cleanTitle}`;
+}
+
+function loadSavedArchive() {
+  try {
+    const raw = localStorage.getItem(ARCHIVE_STORAGE_KEY);
+    const parsed = JSON.parse(raw || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveArchive(list) {
+  try {
+    localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(list));
+  } catch (e) {}
+}
+
+function mergeProductsWithArchive(incomingList) {
+  const archive = loadSavedArchive();
+  const map = new Map();
+
+  for (const oldItem of archive) {
+    const key = makeProductKey(oldItem);
+    if (!key || key === '::') continue;
+    map.set(key, oldItem);
+  }
+
+  const now = Date.now();
+  (incomingList || []).forEach((item, idx) => {
+    const key = makeProductKey(item);
+    if (!key || key === '::') return;
+    const prev = map.get(key);
+    map.set(key, {
+      ...prev,
+      ...item,
+      image: item.image || (prev && prev.image) || '',
+      updatedAt: now - idx,
+    });
+  });
+
+  const merged = Array.from(map.values()).sort(
+    (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
+  );
+  saveArchive(merged);
+  return merged;
+}
+ 
     function renderAll() {
       renderCategories();
       const featuredList = PRODUCTS.filter((p) => p.featured);
