@@ -33,6 +33,9 @@
     .preset-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
     .preset-btn { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
     .preset-btn:hover { background: #e2e8f0; }
+    .cat-chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .cat-chip { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .cat-chip.active { background: #111827; color: #fff; border-color: #111827; }
     .msg-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 13px; white-space: pre-wrap; line-height: 1.6; font-size: 14px; margin-top: 8px; }
     .saved-preview-box { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 13.5px; line-height: 1.55; color: #065f46; }
     .saved-preview-title { font-weight: 700; margin-bottom: 6px; font-size: 13px; color: #047857; }
@@ -184,6 +187,7 @@
   <script>
     const DRAFT_KEY = "deal_gen_v6_draft";
     const HIST_KEY = "deal_gen_v6_history";
+    const SHOP_CATEGORIES = ["핫딜", "생활·리빙·식품", "화장품", "건강식품", "캠핑·야외", "애옹씨네"];
     const HOOK_EXAMPLES = [
       { label: "생필품 쟁여두기", text: "생필품 쟁여두실 분들 지금 확인해보세요!" },
       { label: "빠른 품절 주의", text: "수량이나 가격 금방 바뀔 수 있으니 서둘러 보세요!" },
@@ -273,6 +277,7 @@
       return {
         id: Date.now() + Math.random(),
         platform: "토스",
+        category: "생활·리빙·식품",
         name: "",
         memoOption: "🚨최저가!",
         memoCustom: "",
@@ -293,21 +298,22 @@
     }
     const OPENCHAT_ROOM_NAME = "오늘의특가.핫딜.알뜰쇼핑의 모든것";
 
-   function buildThreadsBody(s) {
-  const priceNum = parsePriceNumber(s.price);
-  const prevNum = parsePriceNumber(s.prevPrice);
-  const unitInfo = calcUnitInfo(priceNum, s.qty, s.unit).text;
-  const nameText = (s.name || "오늘 체크한 상품").trim();
+    function buildThreadsBody(s) {
+      const priceNum = parsePriceNumber(s.price);
+      const prevNum = parsePriceNumber(s.prevPrice);
+      const unitInfo = calcUnitInfo(priceNum, s.qty, s.unit).text;
+      const nameText = (s.name || "오늘 체크한 상품").trim();
 
-  const pricePart = priceNum > 0
-    ? ` ${priceNum.toLocaleString()}원대${prevNum > priceNum ? ` (이전 ${prevNum.toLocaleString()}원)` : ""}`
-    : "";
-  const unitPart = unitInfo ? ` (${unitInfo})` : "";
+      const pricePart = priceNum > 0
+        ? ` ${priceNum.toLocaleString()}원대${prevNum > priceNum ? ` (이전 ${prevNum.toLocaleString()}원)` : ""}`
+        : "";
+      const unitPart = unitInfo ? ` (${unitInfo})` : "";
 
-  const line1 = `${nameText}${pricePart}${unitPart} 메모해 둡니다.`;
-  const line2 = "장바구니 비교용으로 남겨두는 기록이라 편할 때만 확인해 보세요.";
-  return `${line1}\n\n${line2}`;
-}
+      const line1 = `${nameText}${pricePart}${unitPart} 메모해 둡니다.`;
+      const line2 = "장바구니 비교용으로 남겨두는 기록이라 편할 때만 확인해 보세요.";
+      return `${line1}\n\n${line2}`;
+    }
+
     function buildThreadsReply(s) {
       const url = extractUrl(s.linkRaw);
       const notice = (s.notice || "").trim();
@@ -332,11 +338,11 @@
     }
 
     function setSlotChannel(slotId, channel) {
-     if (!Array.isArray(slots)) return;
-     const slot = slots.find(item => String(item.id) === String(slotId));
-     if (!slot) return;
-     slot.channel = channel;
-     renderOutputs();
+      if (!Array.isArray(slots)) return;
+      const slot = slots.find(item => String(item.id) === String(slotId));
+      if (!slot) return;
+      slot.channel = channel;
+      renderOutputs();
     }
 
     function getChannelMessage(s) {
@@ -345,6 +351,7 @@
       if (ch === "threads_reply") return buildThreadsReply(s);
       return buildMessage(s);
     }
+
     function extractUrl(raw) {
       const m = String(raw || "").match(/https?:\/\/[^\s<>"']+/i);
       return m ? m[0].replace(/[),.;]+$/, "") : "";
@@ -352,13 +359,14 @@
 
     let slots = [makeEmptySlot()];
     let priceHistory = [];
+
     function getHistoryList() {
       if (typeof historyRows !== "undefined" && Array.isArray(historyRows)) return historyRows;
       if (typeof priceHistory !== "undefined" && Array.isArray(priceHistory)) return priceHistory;
       return [];
-   }
+    }
 
-   function getCooldownMeta(slot) {
+    function getCooldownMeta(slot) {
       const nameKey = (slot.name || "").trim().toLowerCase();
       const linkKey = (slot.linkRaw || "").trim();
       if (!nameKey && !linkKey) return { level: "ok", label: "이력 없음" };
@@ -367,52 +375,51 @@
       let latestTs = 0;
 
       for (const r of rows) {
-      const rName = String(r.name || r.상품명 || "").trim().toLowerCase();
-      const rLink = String(r.link || r.url || r.linkRaw || "").trim();
-      const matched = (linkKey && rLink && rLink === linkKey) || (nameKey && rName === nameKey);
-      if (!matched) continue;
+        const rName = String(r.name || r.상품명 || "").trim().toLowerCase();
+        const rLink = String(r.link || r.url || r.linkRaw || "").trim();
+        const matched = (linkKey && rLink && rLink === linkKey) || (nameKey && rName === nameKey);
+        if (!matched) continue;
 
-      const rawDate = r.savedAt || r.createdAt || r.date || r.checkedDate || "";
-      const ts = Date.parse(rawDate);
-      if (!Number.isNaN(ts) && ts > latestTs) latestTs = ts;
-  }
+        const rawDate = r.savedAt || r.createdAt || r.date || r.checkedDate || "";
+        const ts = Date.parse(rawDate);
+        if (!Number.isNaN(ts) && ts > latestTs) latestTs = ts;
+      }
 
-  if (!latestTs) return { level: "ok", label: "쿨다운 없음" };
+      if (!latestTs) return { level: "ok", label: "쿨다운 없음" };
 
-  const diffHours = (Date.now() - latestTs) / (1000 * 60 * 60);
-  if (diffHours < 24)  return { level: "warn-24h", label: `24시간 내 게시 (${Math.max(1, Math.floor(diffHours))}h 전)` };
-  if (diffHours < 72)  return { level: "warn-3d",  label: `3일 내 게시 (${Math.floor(diffHours / 24)}일 전)` };
-  if (diffHours < 168) return { level: "warn-7d",  label: `7일 내 게시 (${Math.floor(diffHours / 24)}일 전)` };
-  return { level: "ok", label: "쿨다운 통과" };
-}
+      const diffHours = (Date.now() - latestTs) / (1000 * 60 * 60);
+      if (diffHours < 24)  return { level: "warn-24h", label: `24시간 내 게시 (${Math.max(1, Math.floor(diffHours))}h 전)` };
+      if (diffHours < 72)  return { level: "warn-3d",  label: `3일 내 게시 (${Math.floor(diffHours / 24)}일 전)` };
+      if (diffHours < 168) return { level: "warn-7d",  label: `7일 내 게시 (${Math.floor(diffHours / 24)}일 전)` };
+      return { level: "ok", label: "쿨다운 통과" };
+    }
 
-function moveSlot(index, delta) {
-  const target = index + delta;
-  if (target < 0 || target >= slots.length) return;
-  const [item] = slots.splice(index, 1);
-  slots.splice(target, 0, item);
-  renderSlots();
-  renderOutputs();
-}
+    function moveSlot(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= slots.length) return;
+      const [item] = slots.splice(index, 1);
+      slots.splice(target, 0, item);
+      renderSlots();
+      renderOutputs();
+    }
 
-function toggleSlotQueued(slotId) {
-  const slot = slots.find(item => String(item.id) === String(slotId));
-  if (!slot) return;
-  slot.queuedDone = !slot.queuedDone;
-  renderOutputs();
-}
+    function toggleSlotQueued(slotId) {
+      const slot = slots.find(item => String(item.id) === String(slotId));
+      if (!slot) return;
+      slot.queuedDone = !slot.queuedDone;
+      renderOutputs();
+    }
 
-function pickNextQueuedSlot() {
-  const idx = slots.findIndex(s => !s.queuedDone);
-  if (idx === -1) return;
-  const el = document.getElementById("outputsContainer");
-  const cards = el ? el.querySelectorAll(".slot-card") : null;
-  if (cards && cards[idx]) cards[idx].scrollIntoView({ behavior: "smooth", block: "center" });
-}
-    // 동일 상품 + 동일 날짜는 최종 1건만 유지
+    function pickNextQueuedSlot() {
+      const idx = slots.findIndex(s => !s.queuedDone);
+      if (idx === -1) return;
+      const el = document.getElementById("outputsContainer");
+      const cards = el ? el.querySelectorAll(".slot-card") : null;
+      if (cards && cards[idx]) cards[idx].scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
     function dedupeHistoryKeepLast(list) {
       const map = new Map();
-      // 배열 뒤쪽(또는 최신 기록)이 남도록 순회
       list.forEach((r) => {
         const platform = normalizePlatform(r.platform);
         const name = (r.name || "상품").trim();
@@ -480,6 +487,7 @@ function pickNextQueuedSlot() {
           slots = d.map((s) => ({
             ...makeEmptySlot(),
             ...s,
+            category: SHOP_CATEGORIES.includes(s.category) ? s.category : "생활·리빙·식품",
             price: s.price ? formatCommaInput(s.price) : "",
             prevPrice: s.prevPrice ? formatCommaInput(s.prevPrice) : "",
             linkRaw: extractUrl(s.linkRaw) || s.linkRaw || ""
@@ -526,7 +534,7 @@ function pickNextQueuedSlot() {
       return { label: `1${unit}당 단가 (${qtyNum}${unit} 기준)`, value: v, text: `1${unit}당 ${v.toLocaleString()}원` };
     }
 
-   function buildMessage(s) {
+    function buildMessage(s) {
       const priceNum = parsePriceNumber(s.price);
       const prevNum = parsePriceNumber(s.prevPrice);
       const url = extractUrl(s.linkRaw);
@@ -617,7 +625,6 @@ function pickNextQueuedSlot() {
       if (field === "platform" && !s.noticeEdited) s.notice = defaultNotice(val);
       if (field === "notice") s.noticeEdited = true;
 
-      // 상품명/플랫폼/날짜가 바뀌면 지난 가격 자동 표시
       if (field === "name" || field === "platform" || field === "checkedDate") {
         const prevRec = findPreviousPrice(s.platform, s.name, s.checkedDate);
         if (prevRec && prevRec.price > 0) {
@@ -627,11 +634,10 @@ function pickNextQueuedSlot() {
         }
       }
 
-      // 상품정보를 수정하면 생성 문구도 즉시 갱신되도록 수동 편집 플래그 해제
       s.manualEdited = false;
 
       saveDraft();
-      if (field === "platform" || field === "memoOption") renderSlots();
+      if (field === "platform" || field === "memoOption" || field === "category") renderSlots();
       renderOutputs();
     }
 
@@ -653,6 +659,7 @@ function pickNextQueuedSlot() {
         id: `item-${Date.now()}-${Math.floor(Math.random() * 9999)}`,
         date: s.checkedDate || todayStr(),
         platform: normalizePlatform(s.platform),
+        category: s.category || "생활·리빙·식품",
         name: s.name.trim() || "상품",
         memo: getMemoLabel(s),
         price: priceNum,
@@ -668,17 +675,18 @@ function pickNextQueuedSlot() {
       const box = cards[i]?.querySelector(".msg-box");
       const text = (box ? box.innerText : buildMessage(s)).trim();
       recordHistory(i);
-    if (s) {
-      s.queuedDone = true;
-      s.lastCopiedChannel = s.channel || "openchat";
-    }
-    navigator.clipboard.writeText(text).then(() => {
-      document.getElementById("globalToast").textContent = `${i + 1}번 상품 문구 복사 및 가격 이력 저장 완료`;
-      document.getElementById("latestSavedText").textContent = `[${i + 1}번 상품 · ${nowTimeStr()}] 저장됨\n${text}`;
-      document.getElementById("latestSavedArea").classList.remove("hidden");
-      updateHistCount();
-      renderOutputs();
-    });
+      saveDraft();
+      if (s) {
+        s.queuedDone = true;
+        s.lastCopiedChannel = s.channel || "openchat";
+      }
+      navigator.clipboard.writeText(text).then(() => {
+        document.getElementById("globalToast").textContent = `${i + 1}번 상품 문구 복사 및 가격 이력 저장 완료`;
+        document.getElementById("latestSavedText").textContent = `[${i + 1}번 상품 · ${nowTimeStr()}] 저장됨\n${text}`;
+        document.getElementById("latestSavedArea").classList.remove("hidden");
+        updateHistCount();
+        renderOutputs();
+      });
     }
 
     function renderSlots() {
@@ -687,6 +695,9 @@ function pickNextQueuedSlot() {
         const extracted = extractUrl(s.linkRaw);
         const hookBtns = HOOK_EXAMPLES.map((h) =>
           `<button type="button" class="preset-btn" onclick="applyHookExample(${i}, '${esc(h.text)}')">${esc(h.label)}</button>`
+        ).join("");
+        const catChips = SHOP_CATEGORIES.map((cat) =>
+          `<button type="button" class="cat-chip ${s.category === cat ? "active" : ""}" onclick="updateSlot(${i}, 'category', '${esc(cat)}')">${esc(cat)}</button>`
         ).join("");
         return `
           <div class="slot-card">
@@ -706,6 +717,13 @@ function pickNextQueuedSlot() {
                   <option ${s.platform === "쿠팡" ? "selected" : ""}>쿠팡</option>
                   <option ${s.platform === "직접입력" ? "selected" : ""}>직접입력</option>
                 </select>
+              </div>
+              <div>
+                <label>편집샵 카테고리 (클릭 선택)</label>
+                <select onchange="updateSlot(${i}, 'category', this.value, this)">
+                  ${SHOP_CATEGORIES.map((cat) => `<option value="${esc(cat)}" ${s.category === cat ? "selected" : ""}>${esc(cat)}</option>`).join("")}
+                </select>
+                <div class="cat-chip-wrap">${catChips}</div>
               </div>
               <div>
                 <label>상품명 *</label>
@@ -736,12 +754,12 @@ function pickNextQueuedSlot() {
                   </select>
                 </div>
               </div>
+            </div>
+            <div class="grid-3">
               <div>
                 <label>지난 가격 / 정가 (자동·선택)</label>
                 <input id="prevPrice_${i}" type="text" inputmode="numeric" value="${esc(s.prevPrice)}" placeholder="예: 13,300" oninput="updateSlot(${i}, 'prevPrice', this.value, this)" />
               </div>
-            </div>
-            <div class="grid-3">
               <div>
                 <label>현재 특가 (원) *</label>
                 <input type="text" inputmode="numeric" value="${esc(s.price)}" placeholder="예: 12,000" oninput="updateSlot(${i}, 'price', this.value, this)" />
@@ -750,14 +768,18 @@ function pickNextQueuedSlot() {
                 <label>확인 날짜 *</label>
                 <input type="date" value="${esc(s.checkedDate)}" onchange="updateSlot(${i}, 'checkedDate', this.value, this)" />
               </div>
-              <div>
+            </div>
+            <div class="grid-3">
+              <div style="grid-column: span 2;">
                 <label>상품 링크 (URL만 자동 추출·유지)</label>
                 <input type="text" value="${esc(s.linkRaw)}" placeholder="복사한 문구 그대로 붙여넣기" oninput="updateSlot(${i}, 'linkRaw', this.value, this)" />
                 <div class="help-inline">추출된 URL: ${extracted ? esc(extracted) : "없음"}</div>
               </div>
+              <div>
+                <label>상품 이미지 주소 (선택)</label>
+                <input type="text" value="${esc(s.image || "")}" placeholder="https://... (비워두면 이모티콘)" oninput="updateSlot(${i}, 'image', this.value, this)" />
+              </div>
             </div>
-            <label>상품 이미지 주소 (선택 · 사진 우클릭 → 이미지 주소 복사)</label>
-            <input type="text" value="${esc(s.image || "")}" placeholder="https://... (비워두면 이모티콘으로 표시)" oninput="updateSlot(${i}, 'image', this.value, this)" />  
             <label>${i + 1}번 한 줄 강조 멘트</label>
             <input type="text" value="${esc(s.hook)}" placeholder="${i + 1}번 상품에 넣을 한 줄 멘트" oninput="updateSlot(${i}, 'hook', this.value, this)" />
             <div class="preset-wrap">${hookBtns}</div>
@@ -779,50 +801,51 @@ function pickNextQueuedSlot() {
         `;
       }).join("");
     }
-    
-   function renderOutputs() {
-  const el = document.getElementById("outputsContainer");
-  const doneCount = slots.filter(s => s.queuedDone).length;
 
-  const queueHeader = `
-    <div class="queue-bar">
-      <span class="queue-pill ${doneCount === slots.length && slots.length > 0 ? "done" : ""}">대기열 완료 ${doneCount} / ${slots.length}</span>
-      <button type="button" class="mini-btn" onclick="pickNextQueuedSlot()">다음 미발행 슬롯으로 이동</button>
-    </div>
-  `;
+    function renderOutputs() {
+      const el = document.getElementById("outputsContainer");
+      const doneCount = slots.filter(s => s.queuedDone).length;
 
-  const cardsHtml = slots.map((s, i) => {
-    const cd = getCooldownMeta(s);
-    return `
-      <div class="slot-card">
-        <div class="slot-head">
-          <span class="badge">${i + 1}번 상품</span>
-          <span class="cooldown-badge ${cd.level}">${esc(cd.label)}</span>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="mini-btn" onclick="moveSlot(${i}, -1)" ${i === 0 ? "disabled" : ""}>위로</button>
-            <button type="button" class="mini-btn" onclick="moveSlot(${i}, 1)" ${i === slots.length - 1 ? "disabled" : ""}>아래로</button>
-            <button type="button" class="mini-btn" onclick="toggleSlotQueued(${s.id})">${s.queuedDone ? "발행완료 해제" : "발행완료 표시"}</button>
-            <button type="button" class="btn btn-amber" onclick="copySlot(${i})">문구 복사 & 이력 저장</button>
+      const queueHeader = `
+        <div class="queue-bar">
+          <span class="queue-pill ${doneCount === slots.length && slots.length > 0 ? "done" : ""}">대기열 완료 ${doneCount} / ${slots.length}</span>
+          <button type="button" class="mini-btn" onclick="pickNextQueuedSlot()">다음 미발행 슬롯으로 이동</button>
+        </div>
+      `;
+
+      const cardsHtml = slots.map((s, i) => {
+        const cd = getCooldownMeta(s);
+        return `
+          <div class="slot-card">
+            <div class="slot-head">
+              <span class="badge">${i + 1}번 상품</span>
+              <span class="cooldown-badge ${cd.level}">${esc(cd.label)}</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="mini-btn" onclick="moveSlot(${i}, -1)" ${i === 0 ? "disabled" : ""}>위로</button>
+                <button type="button" class="mini-btn" onclick="moveSlot(${i}, 1)" ${i === slots.length - 1 ? "disabled" : ""}>아래로</button>
+                <button type="button" class="mini-btn" onclick="toggleSlotQueued(${s.id})">${s.queuedDone ? "발행완료 해제" : "발행완료 표시"}</button>
+                <button type="button" class="btn btn-amber" onclick="copySlot(${i})">문구 복사 & 이력 저장</button>
+              </div>
+            </div>
+            <div class="ch-tabs">
+              <button type="button" class="ch-tab ${(s.channel || "openchat") === "openchat" ? "active" : ""}" onclick="setSlotChannel(${s.id}, 'openchat')">오픈채팅 공지</button>
+              <button type="button" class="ch-tab ${s.channel === "threads_body" ? "active" : ""}" onclick="setSlotChannel(${s.id}, 'threads_body')">스레드 본문</button>
+              <button type="button" class="ch-tab ${s.channel === "threads_reply" ? "active" : ""}" onclick="setSlotChannel(${s.id}, 'threads_reply')">스레드 첫 댓글</button>
+            </div>
+            <div class="msg-box" contenteditable="true" spellcheck="false" style="white-space: pre-wrap;">${esc(getChannelMessage(s))}</div>
           </div>
-        </div>
-        <div class="ch-tabs">
-          <button type="button" class="ch-tab ${(s.channel || "openchat") === "openchat" ? "active" : ""}" onclick="setSlotChannel(${s.id}, 'openchat')">오픈채팅 공지</button>
-          <button type="button" class="ch-tab ${s.channel === "threads_body" ? "active" : ""}" onclick="setSlotChannel(${s.id}, 'threads_body')">스레드 본문</button>
-          <button type="button" class="ch-tab ${s.channel === "threads_reply" ? "active" : ""}" onclick="setSlotChannel(${s.id}, 'threads_reply')">스레드 첫 댓글</button>
-        </div>
-        <div class="msg-box" contenteditable="true" spellcheck="false" style="white-space: pre-wrap;">${esc(getChannelMessage(s))}</div>
-      </div>
-    `;
-  }).join("");
+        `;
+      }).join("");
 
-  el.innerHTML = queueHeader + cardsHtml;
+      el.innerHTML = queueHeader + cardsHtml;
 
-  el.querySelectorAll(".msg-box").forEach((box, idx) => {
-    box.addEventListener("input", () => {
-      slots[idx].manualEdited = true;
-    });
-  });
-}
+      el.querySelectorAll(".msg-box").forEach((box, idx) => {
+        box.addEventListener("input", () => {
+          slots[idx].manualEdited = true;
+        });
+      });
+    }
+
     function setFilterPlatform(plat) {
       filterPlatform = plat;
       document.querySelectorAll(".pill-btn").forEach((btn) => {
@@ -850,7 +873,6 @@ function pickNextQueuedSlot() {
         if (!map.has(groupKey)) {
           map.set(groupKey, { key: groupKey, platform, name, byDate: new Map() });
         }
-        // 같은 날짜는 최종 1건으로 덮어쓰기
         map.get(groupKey).byDate.set(date, { ...r, platform, name, date, price: parsePriceNumber(r.price) });
       });
 
@@ -928,6 +950,7 @@ function pickNextQueuedSlot() {
         id: g.latest.id || `item-${Date.now()}`,
         date: dInput.value || todayStr(),
         platform: g.platform,
+        category: g.latest.category || "생활·리빙·식품",
         name: g.name,
         memo: g.latest.memo || "",
         price: priceNum,
@@ -1042,6 +1065,7 @@ function pickNextQueuedSlot() {
         const unitLabel = normalizeUnit(latest.unit || "개");
         const qtyText = latest.qty ? `${latest.qty}${unitLabel}` : "-";
         const metaParts = [
+          latest.category ? esc(latest.category) : "",
           latest.memo ? esc(latest.memo) : "",
           latest.qty ? `${esc(latest.qty)}${esc(unitLabel)} 기준` : "",
           `기록 ${g.records.length}회`
@@ -1169,6 +1193,7 @@ function pickNextQueuedSlot() {
 
       const rawName = item.name ?? item.productName ?? item.title ?? item.상품명 ?? "";
       const platform = normalizePlatform(item.platform ?? item.mall ?? item.source ?? item.플랫폼);
+      const category = SHOP_CATEGORIES.includes(item.category) ? item.category : "생활·리빙·식품";
       const link = extractUrl(item.url ?? item.link ?? item.linkRaw ?? item.상품링크 ?? "");
       const memo = String(item.option ?? item.memo ?? item.memoOption ?? item.메모 ?? "");
       const { cleanName, qty, unit } = extractQtyUnitFromName(
@@ -1182,6 +1207,7 @@ function pickNextQueuedSlot() {
           id: item.id || "",
           date: normalizeDateLabel(pt.date ?? pt.checkedDate ?? pt.날짜, seqIdx),
           platform,
+          category,
           name: cleanName || "상품",
           memo,
           price: parsePriceNumber(pt.price ?? pt.value ?? pt.현재가 ?? item.price ?? item.latestPrice ?? 0),
@@ -1201,6 +1227,7 @@ function pickNextQueuedSlot() {
         id: item.id || "",
         date,
         platform,
+        category,
         name: cleanName || "상품",
         memo,
         price,
@@ -1221,7 +1248,6 @@ function pickNextQueuedSlot() {
           added += 1;
         });
       });
-      // 동일 날짜는 최종 1건만 유지
       priceHistory = dedupeHistoryKeepLast(merged);
       localStorage.setItem(HIST_KEY, JSON.stringify(priceHistory));
       return added;
@@ -1297,6 +1323,7 @@ function pickNextQueuedSlot() {
         const idx = (names) => headers.findIndex((h) => names.includes(h));
         const iDate = idx(["날짜", "확인날짜", "date"]);
         const iPlat = idx(["플랫폼", "쇼핑몰", "platform"]);
+        const iCat = idx(["카테고리", "분류", "category"]);
         const iName = idx(["상품명", "제품명", "name"]);
         const iMemo = idx(["메모", "옵션", "memo"]);
         const iPrice = idx(["현재가", "특가", "가격", "price"]);
@@ -1309,6 +1336,7 @@ function pickNextQueuedSlot() {
           return {
             date: iDate >= 0 ? cols[iDate] : todayStr(),
             platform: iPlat >= 0 ? cols[iPlat] : "토스",
+            category: iCat >= 0 ? cols[iCat] : "생활·리빙·식품",
             name: iName >= 0 ? cols[iName] : "",
             memo: iMemo >= 0 ? cols[iMemo] : "",
             price: iPrice >= 0 ? cols[iPrice] : 0,
@@ -1328,8 +1356,8 @@ function pickNextQueuedSlot() {
     }
 
     function exportCsv() {
-      const rows = [["순번", "날짜", "플랫폼", "상품명", "메모", "현재가", "수량", "단위", "링크"]];
-      priceHistory.forEach((r, i) => rows.push([i + 1, displayDateLabel(r.date), normalizePlatform(r.platform), r.name, r.memo || "", parsePriceNumber(r.price), r.qty, normalizeUnit(r.unit), r.link]));
+      const rows = [["순번", "날짜", "플랫폼", "카테고리", "상품명", "메모", "현재가", "수량", "단위", "링크"]];
+      priceHistory.forEach((r, i) => rows.push([i + 1, displayDateLabel(r.date), normalizePlatform(r.platform), r.category || "생활·리빙·식품", r.name, r.memo || "", parsePriceNumber(r.price), r.qty, normalizeUnit(r.unit), r.link]));
       const csv = "\uFEFF" + rows.map((row) => row.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
       downloadFile(csv, `특가이력_${todayStr().replace(/-/g, "")}.csv`, "text/csv;charset=utf-8;");
     }
