@@ -141,7 +141,7 @@
     function mapCategoryName(raw) {
       const v = String(raw || '').trim();
       if (!v || v === '전체') return '생활·리빙·식품';
-      if (v === '요즘 눈여겨본 특가') return '핫딜';
+      if (v === '요즘 눈여겨본 특가' || v === '핫딜') return '생활·리빙·식품';
       if (v === '살림·주방' || v === '먹거리·장보기' || v === '생활·주방용품' || v === '먹거리') return '생활·리빙·식품';
       if (v === '뷰티') return '화장품';
       if (CATEGORIES.includes(v)) return v;
