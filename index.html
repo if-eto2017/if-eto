@@ -541,7 +541,7 @@
   const memo = getMemoLabel(s);
   const unitCalc = calcUnitInfo(priceNum, s.qty, s.unit);
   const unitInfo = unitCalc.text || "";
-  const unitPriceNum = Number(unitCalc.unitPrice ?? unitCalc.perUnit ?? 0);
+  const unitPriceNum = Number(unitCalc.value ?? unitCalc.unitPrice ?? unitCalc.perUnit ?? 0);
   const hook = (s.hook || "").trim();
   const notice = (s.notice || "").trim();
   const namePart = [s.name.trim(), memo ? `(${memo})` : ""].filter(Boolean).join(" ");
