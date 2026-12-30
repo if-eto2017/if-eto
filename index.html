@@ -535,48 +535,63 @@
     }
 
     function buildMessage(s) {
-      const priceNum = parsePriceNumber(s.price);
-      const prevNum = parsePriceNumber(s.prevPrice);
-      const url = extractUrl(s.linkRaw);
-      const memo = getMemoLabel(s);
-      const unitInfo = calcUnitInfo(priceNum, s.qty, s.unit).text;
-      const hook = (s.hook || "").trim();
-      const notice = (s.notice || "").trim();
-      const namePart = [s.name.trim(), memo ? `(${memo})` : ""].filter(Boolean).join(" ");
-      const priceLine = priceNum > 0
-        ? `${priceNum.toLocaleString()}원${prevNum > priceNum ? ` (기존 ${prevNum.toLocaleString()}원)` : ""}`
-        : "";
+  const priceNum = parsePriceNumber(s.price);
+  const prevNum = parsePriceNumber(s.prevPrice);
+  const url = extractUrl(s.linkRaw);
+  const memo = getMemoLabel(s);
+  const unitCalc = calcUnitInfo(priceNum, s.qty, s.unit);
+  const unitInfo = unitCalc.text || "";
+  const unitPriceNum = Number(unitCalc.unitPrice ?? unitCalc.perUnit ?? 0);
+  const hook = (s.hook || "").trim();
+  const notice = (s.notice || "").trim();
+  const namePart = [s.name.trim(), memo ? `(${memo})` : ""].filter(Boolean).join(" ");
 
-      let topLines = [];
+  const hasDiscount = priceNum > 0 && prevNum > priceNum;
+  const priceLines = [];
+  if (priceNum > 0) {
+    if (hasDiscount) {
       if (s.style === "clean") {
-        topLines = [
-          `🛒 ${namePart || "특가 상품"}`,
-          priceLine ? `🔥 가격: ${priceLine}` : "",
-          unitInfo ? `⚖️ ${unitInfo}` : ""
-        ];
+        priceLines.push(`🔥 현재 가격: ${priceNum.toLocaleString()}원`);
       } else if (s.style === "tip") {
-        topLines = [
-          `💡 ${namePart || "특가 상품"}`,
-          priceLine ? `🔥 ${priceLine}에 올라와 있어요.` : "",
-          unitInfo ? `⚖️ ${unitInfo}` : ""
-        ];
+        priceLines.push(`🔥 현재 ${priceNum.toLocaleString()}원에 올라와 있어요.`);
       } else {
-        topLines = [
-          `📌 ${namePart || "특가 상품"}`,
-          priceLine ? `🔥 ${priceLine}` : "",
-          unitInfo ? `⚖️ ${unitInfo}` : ""
-        ];
+        priceLines.push(`🔥 현재 ${priceNum.toLocaleString()}원`);
       }
-
-      const body = topLines.filter(Boolean).join("\n");
-      const hookBlock = hook ? `💬 ${hook}` : "";
-      const linkBlock = url ? `👉 ${url}` : "(URL이 자동 추출되지 않았습니다)";
-
-      return [notice, body, hookBlock, linkBlock]
-        .filter(Boolean)
-        .join("\n\n");
+      priceLines.push(`📉 직전 ${prevNum.toLocaleString()}원`);
+    } else {
+      if (s.style === "clean") {
+        priceLines.push(`🔥 가격: ${priceNum.toLocaleString()}원`);
+      } else if (s.style === "tip") {
+        priceLines.push(`🔥 ${priceNum.toLocaleString()}원에 올라와 있어요.`);
+      } else {
+        priceLines.push(`🔥 ${priceNum.toLocaleString()}원`);
+      }
     }
+  }
 
+  const isSameUnitPrice =
+    priceNum > 0 &&
+    unitPriceNum > 0 &&
+    Math.round(unitPriceNum) === Math.round(priceNum);
+  const showUnitLine = Boolean(unitInfo) && !isSameUnitPrice;
+
+  const titlePrefix =
+    s.style === "clean" ? "🛒" : s.style === "tip" ? "💡" : "📌";
+
+  const topLines = [
+    `${titlePrefix} ${namePart || "특가 상품"}`,
+    ...priceLines,
+    showUnitLine ? `⚖️ ${unitInfo}` : ""
+  ];
+
+  const body = topLines.filter(Boolean).join("\n");
+  const hookBlock = hook ? `💬 ${hook}` : "";
+  const linkBlock = url ? `👉 ${url}` : "(URL이 자동 추출되지 않았습니다)";
+
+  return [notice, body, hookBlock, linkBlock]
+    .filter(Boolean)
+    .join("\n\n");
+}
     function addSlotAfter(index) {
       slots.splice(index + 1, 0, makeEmptySlot());
       saveDraft();
@@ -1375,7 +1390,14 @@
     function esc(v) {
       return String(v ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
-
+    // 확인 날짜 이전의 가장 최근 가격(직전가) 찾기
+function getPrevPriceFromHistory(title, currentDate) {
+  if (!title) return 0;
+  const rows = (window.PRICE_HISTORY || [])
+    .filter((r) => r.title === title && r.date < (currentDate || '9999-99-99') && Number(r.price) > 0)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  return rows.length ? Number(rows[0].price) : 0;
+}
     function render() {
       renderSlots();
       renderOutputs();
