@@ -237,12 +237,19 @@
         }
         const row = Array.isArray(data) ? data[0] : data;
         const payload = deepParseJson(row?.payload);
-        const mapped = mapDraftToProducts(payload?.deal_gen_v6_draft);
-        if (mapped.length > 0) {
-          PRODUCTS = typeof mergeProductsWithArchive === 'function'
-            ? mergeProductsWithArchive(mapped)
-            : mapped;
-          renderAll();
+        const archiveRaw = payload?.samshidakki_shop_archive_v1;
+      let archiveList = [];
+      try {
+        archiveList = typeof archiveRaw === 'string' ? JSON.parse(archiveRaw) : (archiveRaw || []);
+      } catch {
+        archiveList = [];
+      }
+      if (Array.isArray(archiveList) && archiveList.length > 0) {
+        PRODUCTS = typeof mergeProductsWithArchive === 'function'
+          ? mergeProductsWithArchive(archiveList)
+          : archiveList;
+        renderAll();
+      }
         }
       } catch (err) {
         console.warn('Supabase 불러오기 실패:', err);
