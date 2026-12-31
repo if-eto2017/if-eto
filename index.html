@@ -683,7 +683,37 @@
         link: url
       });
     }
+    function upsertToShopArchive(item) {
+  const ARCHIVE_KEY = "samshidakki_shop_archive_v1";
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(ARCHIVE_KEY) || "[]"); } catch { list = []; }
+  if (!Array.isArray(list)) list = [];
 
+  const key = String(item?.url || item?.title || "").trim().toLowerCase();
+  if (!key) return;
+
+  const normalized = {
+    id: item.id || Date.now(),
+    title: String(item.title || "").trim(),
+    price: Number(item.price || 0) || 0,
+    unit: String(item.unit || ""),
+    platform: String(item.platform || (String(item.url || "").includes("toss") ? "토스" : "쿠팡")),
+    category: String(item.category || "생활·리빙·식품"),
+    featured: true,
+    badge: item.badge || "⚡선착순특가!",
+    emoji: item.emoji || (item.category === "화장품" ? "💄" : "⚡"),
+    image: String(item.image || "").trim(),
+    url: String(item.url || "").trim(),
+    updatedAt: Date.now()
+  };
+
+  const idx = list.findIndex(x => String(x?.url || x?.title || "").trim().toLowerCase() === key);
+  if (idx >= 0) list[idx] = { ...list[idx], ...normalized, id: list[idx].id };
+  else list.unshift(normalized);
+
+  localStorage.setItem(ARCHIVE_KEY, JSON.stringify(list));
+  if (typeof syncToSupabase === "function") syncToSupabase();
+}
     function copySlot(i) {
   const s = slots[i];
   const cards = document.querySelectorAll("#outputsContainer .slot-card");
