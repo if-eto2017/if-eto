@@ -700,7 +700,7 @@
     platform: String(item.platform || (String(item.url || "").includes("toss") ? "토스" : "쿠팡")),
     category: String(item.category || "생활·리빙·식품"),
     featured: true,
-    badge: item.badge || "⚡선착순특가!",
+    badge: item.badge || (String(item.platform || "").includes("토스") || String(item.url || "").includes("toss") ? "⚡선착순특가!" : "🚨최저가!"),
     emoji: item.emoji || (item.category === "화장품" ? "💄" : "⚡"),
     image: String(item.image || "").trim(),
     url: String(item.url || "").trim(),
