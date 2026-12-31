@@ -685,24 +685,46 @@
     }
 
     function copySlot(i) {
-      const s = slots[i];
-      const cards = document.querySelectorAll("#outputsContainer .slot-card");
-      const box = cards[i]?.querySelector(".msg-box");
-      const text = (box ? box.innerText : buildMessage(s)).trim();
-      recordHistory(i);
-      saveDraft();
-      if (s) {
-        s.queuedDone = true;
-        s.lastCopiedChannel = s.channel || "openchat";
-      }
-      navigator.clipboard.writeText(text).then(() => {
-        document.getElementById("globalToast").textContent = `${i + 1}번 상품 문구 복사 및 가격 이력 저장 완료`;
-        document.getElementById("latestSavedText").textContent = `[${i + 1}번 상품 · ${nowTimeStr()}] 저장됨\n${text}`;
-        document.getElementById("latestSavedArea").classList.remove("hidden");
-        updateHistCount();
-        renderOutputs();
-      });
-    }
+  const s = slots[i];
+  const cards = document.querySelectorAll("#outputsContainer .slot-card");
+  const box = cards[i]?.querySelector(".msg-box");
+  const text = (box ? box.innerText : buildMessage(s)).trim();
+  const ch = (s && s.channel) || "openchat";
+
+  if (s) {
+    s.customPreviewByChannel = s.customPreviewByChannel || {};
+    s.customPreviewByChannel[ch] = text;
+    s.queuedDone = true;
+    s.lastCopiedChannel = ch;
+  }
+
+  recordHistory(i);
+  saveDraft();
+
+  if (typeof syncShopArchiveFromSlot === "function") {
+    syncShopArchiveFromSlot(s, text);
+  } else if (typeof upsertToShopArchive === "function" && s) {
+    const extracted = typeof extractUrl === "function" ? extractUrl(s.linkRaw) : (s.url || "");
+    upsertToShopArchive({
+      id: s.id,
+      title: s.title || s.name || "",
+      price: s.price || s.currentPrice || 0,
+      unit: s.unit || "",
+      platform: s.platform || "",
+      category: s.category || "생활·리빙·식품",
+      image: s.image || s.imageUrl || "",
+      url: extracted
+    });
+  }
+
+  navigator.clipboard.writeText(text).then(() => {
+    document.getElementById("globalToast").textContent = `${i + 1}번 상품 문구 복사 및 가격 이력 저장 완료`;
+    document.getElementById("latestSavedText").textContent = `[${i + 1}번 상품 · ${nowTimeStr()}] 저장됨\n${text}`;
+    document.getElementById("latestSavedArea").classList.remove("hidden");
+    updateHistCount();
+    renderOutputs();
+  });
+}
 
     function renderSlots() {
       const el = document.getElementById("slotsContainer");
@@ -847,7 +869,7 @@
               <button type="button" class="ch-tab ${s.channel === "threads_body" ? "active" : ""}" onclick="setSlotChannel(${s.id}, 'threads_body')">스레드 본문</button>
               <button type="button" class="ch-tab ${s.channel === "threads_reply" ? "active" : ""}" onclick="setSlotChannel(${s.id}, 'threads_reply')">스레드 첫 댓글</button>
             </div>
-            <div class="msg-box" contenteditable="true" spellcheck="false" style="white-space: pre-wrap;">${esc(getChannelMessage(s))}</div>
+            <div class="msg-box" contenteditable="true" spellcheck="false" style="white-space: pre-wrap;">${esc((s.customPreviewByChannel && s.customPreviewByChannel[s.channel || "openchat"]) || getChannelMessage(s))}</div>
           </div>
         `;
       }).join("");
