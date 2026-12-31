@@ -1254,6 +1254,7 @@
       if (!item || typeof item !== "object") return null;
 
       const series = Array.isArray(item.history) ? item.history
+        
         : Array.isArray(item.records) ? item.records
         : Array.isArray(item.prices) ? item.prices
         : null;
@@ -1488,6 +1489,7 @@ function getPrevPriceFromHistory(title, currentDate) {
           if (!k || IGNORE_KEYS.has(k)) continue;
           data[k] = localStorage.getItem(k);
         }
+        data["samshidakki_shop_archive_v1"] = localStorage.getItem("samshidakki_shop_archive_v1") || "[]";
         return data;
       }
 
